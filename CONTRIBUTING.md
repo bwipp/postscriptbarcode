@@ -1385,8 +1385,8 @@ source for attempted optimizations.
 The `test_utils.ps` file contains the following utility functions required for
 all resource tests:
 
-- `debugIsEqual` - Compare codeword arrays (used with `debugcws` option)
-- `isEqual`      - Compare output arrays (`pixs`, `sbs`)
+- `debugIsEqual` - Compare arrays element-wise (`sbs`, `pixs`, `debugcws` output)
+- `isEqual`      - Compare a result of any type, checking that the types match (arrays element-wise, scalars directly)
 - `isError`      - Verify specific error is raised
 - `isErrorInfo`  - Verify specific error is raised with a specific message
 
@@ -1562,12 +1562,12 @@ documentation. Upon release (i.e. pushing a tag), the job uploads the build
 documentation to GitHub releases as `postscriptbarcode-manual.pdf` and
 `postscriptbarcode-manual.html`.
 
-To regenerate the documentation locally:
+To update the submodule to the latest wiki revision:
 
 ```bash
 git -C wikidocs pull origin master
 git add wikidocs
-got commit -m "Bumped wikidocs"
+git commit -m "Bumped wikidocs"
 ```
 
 ### Building Documentation
