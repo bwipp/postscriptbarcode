@@ -48,16 +48,15 @@ These must be followed, otherwise you must be prepared to defend your choices:
 - Warn about potentially incorrect code when introducing new idioms involving stack-based constructions.
 - Don't ever `git reset` to try to rewrite history when there is a risk of losing recent work.
 - Backup work before running irreversible commands such as `sed` against a large number of files.
-- Plan complex tasks. Interview the user regarding significant design choices.
+- Interview the user regarding significant design choices.
 - To analyse barcode image output, generate a PNM image (that can be directly interpreted) using `contrib/development/make_image.sh pnm <encoder> <data> [options] > output.pnm`. Requires `build/monolithic/barcode.ps` (i.e. run `make` first).
 
 
 ## AI Observations
 
-- AI is not very good at writing and reasoning about stack-based code.
-- AI seems unable to accurately track the position of items on the stack, resulting in spurious inputs to `index` and `roll`.
-- AI does not consider the side effect of inserting new code into existing stack based code, e.g. later indexes needing to be recalculated.
-- AI benefits from being shown a preferred pattern then applying it.
+- Stack-based code is error-prone to write: trace the stack contents through any sequence you write or edit, annotating with `% ...` comments where it helps.
+- Inserting code into existing stack-based code shifts the operands of later `index` and `roll`; recompute every one that the insertion affects.
+- Find an existing pattern for the construction and apply it, rather than inventing a new idiom.
 
 
 ## Build
