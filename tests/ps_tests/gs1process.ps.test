@@ -57,9 +57,11 @@
 ((01)12312312312319(21)ABC123(8030)ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_) good_tmpl
 ((01)12312312312319(21)ABC123(8030)ABC:123) /bwipp.GS1badCSET64character er_tmpl
 
-% Padding is optional
-((01)12312312312319(21)ABC123(8030)1) good_tmpl
+% Padding is optional, but no encoding has a final group of one character
+((01)12312312312319(21)ABC123(8030)1) /bwipp.GS1badCSET64length er_tmpl
 ((01)12312312312319(21)ABC123(8030)12) good_tmpl
+((01)12312312312319(21)ABC123(8030)12345) /bwipp.GS1badCSET64length er_tmpl
+((01)12312312312319(21)ABC123(8030)1 345) /bwipp.GS1badCSET64character er_tmpl
 
 % Padding, when present, completes a final group of four characters
 ((01)12312312312319(21)ABC123(8030)123) good_tmpl
@@ -122,6 +124,7 @@
 ((01)12312312312319(21)ABC123(8030)=AAA) /bwipp.GS1badCSET64character er_tmpl
 ((01)12312312312319(21)ABC123(8030)A=AA) /bwipp.GS1badCSET64character er_tmpl
 ((01)12312312312319(21)ABC123(8030)AA=A) /bwipp.GS1badCSET64character er_tmpl
+((01)12312312312319(21)ABC123(8030)AAAAA) /bwipp.GS1badCSET64length er_tmpl
 ((01)12312312312319(21)ABC123(8030)AA==A) /bwipp.GS1badCSET64character er_tmpl
 ((01)12312312312319(21)ABC123(8030)AAA=AAAA) /bwipp.GS1badCSET64character er_tmpl
 ((01)12312312312319(21)ABC123(8030)A=) /bwipp.GS1badCSET64padding er_tmpl
@@ -1150,10 +1153,10 @@
 { (\(10\)ABC\() (dontdraw) /gs1-128 /uk.co.terryburton.bwipp findresource exec } /bwipp.GS1aiMissingCloseParen isError
 
 % Multi-AI parse preserves AI and value order and pairing
-{ ((01)12312312312319(21)ABC123(8030)1) /ai gs1process pop pop }
+{ ((01)12312312312319(21)ABC123(8030)AA) /ai gs1process pop pop }
 [ (01) (21) (8030) ] isEqual
-{ ((01)12312312312319(21)ABC123(8030)1) /ai gs1process pop exch pop }
-[ (12312312312319) (ABC123) (1) ] isEqual
+{ ((01)12312312312319(21)ABC123(8030)AA) /ai gs1process pop exch pop }
+[ (12312312312319) (ABC123) (AA) ] isEqual
 
 % Requisite linting disabled
 /lintreqs false def
