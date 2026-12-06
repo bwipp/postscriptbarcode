@@ -2656,6 +2656,15 @@ begin
         not { pop pop /bwipp.GS1badCSET64character (Invalid CSET 64 character) false exit } if
         % A final group of one character carries too few bits for an octet
         dup length 4 mod 1 eq { pop pop /bwipp.GS1badCSET64length (Invalid CSET 64 length) false exit } if
+        % A canonical encoding zeros the bits of the last character beyond the final octet
+        dup length 4 mod dup 0 eq {
+            pop
+        } {
+            2 eq {15} {3} ifelse
+            1 index dup length 1 sub get cset64 exch get and 0 ne {
+                pop pop /bwipp.GS1badCSET64encoding (Non-canonical CSET 64 encoding) false exit
+            } if
+        } ifelse
         pop
     } def
 
