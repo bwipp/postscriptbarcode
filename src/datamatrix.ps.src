@@ -172,6 +172,27 @@ begin
     //datamatrix.latevars begin
 
     %
+    % Metrics of the symbols in each format, extended with derived values
+    %
+    /allmetrics [
+        //datamatrix.metrics {
+            [ exch aload pop                     % rows cols regh regv rscw rsbl doly
+                6 index 5 index 2 mul sub        % Rows in the mapping matrix
+                6 index 5 index 2 mul sub        % Columns in the mapping matrix
+                2 copy mul 8 idiv 5 index sub    % Data codewords
+                2 index 8 index idiv             % Rows per region
+                2 index 8 index idiv             % Columns per region
+            ] readonly
+        } forall
+    ] def
+    /metrics <<
+        (square)    [ allmetrics { dup 0 get 1 index 1 get ne {pop} if } forall ] readonly
+        (rectangle) [ allmetrics { dup 0 get 1 index 1 get eq 1 index 6 get 1 eq or {pop} if } forall ] readonly
+        (dmre)      [ allmetrics { dup 0 get 1 index 1 get eq {pop} if } forall ] readonly  % Rectangles including DMRE
+    >> readonly def
+    currentdict /allmetrics undef
+
+    %
     % Character mapping dictionaries
     %
     /Avals <<
@@ -492,46 +513,38 @@ begin
     (input.validate) //datamatrix.after exec
 
     %
-    % Create array of codewords remaining to make a full symbol using stack-based accumulation
+    % Sizes that the format, rows and columns permit
     %
-    /urows rows def
-    /ucols columns def
-    mark
-    //datamatrix.metrics {
-        /m exch def
-        /rows m 0 get def                          % Rows in symbol
-        /cols m 1 get def                          % Columns in symbol
-        /regh m 2 get def                          % Horizontal regions
-        /regv m 3 get def                          % Vertical regions
-        /rscw m 4 get def                          % Error correction codewords
-        /rsbl m 5 get def                          % Error correction blocks
-        /doly m 6 get def                          % DMRE-only model
-        /mrows rows 2 regh mul sub def             % Rows in the mapping matrix
-        /mcols cols 2 regv mul sub def             % Columns in the mapping matrix
-        /ncws mrows mcols mul 8 idiv rscw sub def  % Data codewords
-        /okay true def
-        urows 0 ne urows rows ne and {/okay false def} if
-        ucols 0 ne ucols cols ne and {/okay false def} if
-        format (square) eq rows cols ne and {/okay false def} if
-        format (rectangle) eq rows cols eq and {/okay false def} if
-        dmre not doly 1 eq and {/okay false def} if
-        okay { ncws } if                           % Push ncws
-    } forall
-    counttomark array astore /fullcws exch def pop
-    /numremcws [ 1558 {10000} repeat ] def
-    fullcws {numremcws exch 1 sub 1 put} forall
-    1556 -1 0 {
-        /i exch def
-        numremcws i get 1 ne {
-            numremcws i numremcws i 1 add get 1 add put
-        } if
-    } for
+    (metrics.candidates) //datamatrix.before exec
 
-    /getnumremcws {
-        dup numremcws length ge {
+    /sizes metrics format (rectangle) eq dmre and { (dmre) } { format } ifelse get def
+    rows 0 ne columns 0 ne or {
+        /sizes [
+            sizes {
+                dup 0 get rows eq rows 0 eq or  1 index 1 get columns eq columns 0 eq or  and not {pop} if
+            } forall
+        ] def
+    } if
+
+    (metrics.candidates) //datamatrix.after exec
+
+    % Holds from one size until the next larger, so these are sought only when the count leaves that range
+    /sizefrom 0 def  /sizeto 0 def
+    /getnumremcws {  % count -> number from this codeword to the end of the next larger size
+        dup 1558 ge {
             pop /bwipp.datamatrixTooMuchData (The input data exceeds the symbol capacity) //raiseerror exec
         } if
-        numremcws exch get
+        dup sizefrom lt 1 index sizeto ge or {
+            /sizefrom 0 def  /sizeto 1557 10000 add def  % Effectively unlimited beyond the largest size
+            sizes {
+                9 get 2 copy lt {
+                    dup sizeto lt { /sizeto exch def } { pop } ifelse
+                } {
+                    dup sizefrom gt { /sizefrom exch def } { pop } ifelse
+                } ifelse
+            } forall
+        } if
+        sizeto exch sub
     } def
 
     raw {
@@ -1126,36 +1139,35 @@ begin
 
     (input.encoding) //datamatrix.after exec
 
+    (metrics.selection) //datamatrix.before exec
+
     %
     % Lookup symbol metrics based on number of codewords and user specification
     %
-    //datamatrix.metrics {
-        /m exch def
-        /rows m 0 get def                          % Rows in symbol
-        /cols m 1 get def                          % Columns in symbol
-        /regh m 2 get def                          % Horizontal regions
-        /regv m 3 get def                          % Vertical regions
-        /rscw m 4 get def                          % Error correction codewords
-        /rsbl m 5 get def                          % Error correction blocks
-        /doly m 6 get def                          % DMRE-only model
-        /mrows rows 2 regh mul sub def             % Rows in the mapping matrix
-        /mcols cols 2 regv mul sub def             % Columns in the mapping matrix
-        /rrows mrows regh idiv def                 % Rows per region
-        /rcols mcols regv idiv def                 % Columns per region
-        /ncws mrows mcols mul 8 idiv rscw sub def  % Data codewords
-        /okay true def
-        cws length ncws ne           {/okay false def} if
-        urows 0 ne urows rows ne and {/okay false def} if
-        ucols 0 ne ucols cols ne and {/okay false def} if
-        format (square) eq rows cols ne and {/okay false def} if
-        format (rectangle) eq rows cols eq and {/okay false def} if
-        dmre not doly 1 eq and {/okay false def} if
-        okay {exit} if
+    /okay false def
+    sizes {
+        dup 9 get cws length eq { /okay true def exit } if
+        pop
     } forall
-
     okay not {
         /bwipp.datamatrixNoValidSymbol (Maximum length exceeded or invalid size) //raiseerror exec
     } if
+
+    aload pop
+    /rcols exch def  % Columns per region
+    /rrows exch def  % Rows per region
+    /ncws exch def   % Data codewords
+    /mcols exch def  % Columns in the mapping matrix
+    /mrows exch def  % Rows in the mapping matrix
+    pop
+    /rsbl exch def   % Error correction blocks
+    /rscw exch def   % Error correction codewords
+    /regv exch def   % Vertical regions
+    /regh exch def   % Horizontal regions
+    /cols exch def   % Columns in symbol
+    /rows exch def   % Rows in symbol
+
+    (metrics.selection) //datamatrix.after exec
 
     %
     % Fetch the coefficients
