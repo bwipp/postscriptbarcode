@@ -1135,9 +1135,19 @@ a linked list of `[parent_node, segment_array]` cons cells where extension
 adds a new head node sharing the existing prefix via the parent pointer.
 Materialise once at the end by walking head-to-root.
 
-This is the pattern used by `azteccode`, `pdf417` and `micropdf417` in their
-encoding optimisers; see `pdf417.ps.src` (simplest variant) for the
-canonical form including the `flatten` helper.
+This is the pattern used by the encoding optimiser of `azteccode`, which
+includes the `flatten` helper.
+
+
+**Derive each distinct step of a per-state DP once**
+
+What a per-state optimiser does for a character often depends only upon the
+costs of the states relative to the cheapest and upon which states can encode
+the character. Few such combinations occur, so make each vector of relative
+costs a node holding a step for each class of character. Derive a step when it
+is first needed, with the choice made for each state, and otherwise look it up,
+so that most characters cost a few lookups. Trace back through the choices from
+the cheapest final state. See `pdf417`.
 
 
 **Collapse relaxation passes via precomputed closure**

@@ -116,7 +116,7 @@ begin
     [  ps   ps   ps   al ]  % 29
 ] readonly def
 
-/pdf417.e 40000 def  % "Empty" - must exceed max cost: 12500*3+4
+/pdf417.e 40000 def  % "Empty" - exceeds the length of any encoding
 /e //pdf417.e def
 
 %
@@ -454,6 +454,31 @@ begin
     //pdf417.coeffscache /fetch get exec
 } bind def
 
+%
+% FIFO cache for the steps of the Text Compaction optimiser
+%
+% One key, whose value is the table of nodes. The steps do not depend upon the
+% data, so the table is kept between calls and remains writable: a step is
+% stored in it by the call that first requires it. Its cardinality is therefore
+% given as its capacity, 64 nodes of 16 steps, and not measured.
+%
+/pdf417.stepscachemax 1 def        % Override with global_ctx.pdf417.stepscachemax
+/pdf417.stepscachelimit 1024 def   % Override with global_ctx.pdf417.stepscachelimit
+/uk.co.terryburton.bwipp.global_ctx dup where {
+    exch get
+    dup /pdf417.stepscachemax 2 copy known {get /pdf417.stepscachemax exch def} {pop pop} ifelse
+    /pdf417.stepscachelimit 2 copy known {get /pdf417.stepscachelimit exch def} {pop pop} ifelse
+} {pop} ifelse
+
+/pdf417.stepscache pdf417.stepscachemax pdf417.stepscachelimit //fifocache exec def
+
+/pdf417.stepscachefetch {
+    0
+    { 64 dict }
+    { pop 1024 }
+    //pdf417.stepscache /fetch get exec
+} bind def
+
 /pdf417.latevars dup 8 dict def load /init {
 
     (setup.latevars) //pdf417.before exec
@@ -467,7 +492,7 @@ begin
     % Invert charmaps to give character to value maps for each state
     %
     /charvals [ 30 dict 30 dict 30 dict 30 dict ] def
-    /alltext 104 dict def
+    /alltext 104 dict def  % Characters of any state, with a bit set for each state that has them
     0 1 //pdf417.charmaps length 1 sub {
         /i exch def
         /encs //pdf417.charmaps i get def
@@ -475,7 +500,7 @@ begin
             /j exch def
             encs j get dup type /stringtype eq {0 get} if
             dup charvals j get exch i put
-            alltext exch -1 put
+            alltext exch 2 copy 2 copy known {get} {pop pop 0} ifelse 1 j bitshift or put
         } for
     } for
     /charvals charvals readonly def
@@ -795,55 +820,47 @@ begin
         /encp {charvals //pdf417.p get exch get} def
         /textencfuncs //pdf417.textencfuncs def
 
-        /addtotext {
-            text exch l exch put
-            /l l 1 add def
-        } def
-
         /enct {
             /in exch def
 
             %
-            % Codeword sequences are held as persistent chains of segments.
-            % Each chain head is null or a node [parent_node, segment_array];
-            % the final sequence is materialised once by walking the chain.
+            % Find the shortest encoding by dynamic programming over the submode after each character. What to do for a
+            % character depends only upon how much longer the encoding is to reach each submode than the shortest, and
+            % which submodes have the character. Each distinct step is derived once, then looked up.
             %
-            /curseqhd  [ //pdf417.textsubmodes length { null } repeat ] def
-            /nxtseqhd  [ //pdf417.textsubmodes length { null } repeat ] def
-            /curseqlen [ //pdf417.textsubmodes length { 0    } repeat ] def
-            /nxtseqlen [ //pdf417.textsubmodes length { 0    } repeat ] def
-
-            /curlen [ //pdf417.e //pdf417.e //pdf417.e //pdf417.e ] def
-            curlen submode 0 put
-
+            % The nodes are kept between calls in a FIFO cache, so they and their steps are allocated in global VM.
             %
-            % Flatten a chain of [parent, segment] cons cells of total length L
-            % into a fresh array. The chain's deepest node holds the prefix, so
-            % we walk head-to-root and write each segment into the tail of the
-            % output, advancing pos backwards.
+            % Node: [ [ length for each submode, less the shortest ] [ step for each class of character, or null ] ]
+            % Step: [ next-node choice-for-each-submode ]
+            % Choice: [ submode-before submode-having-character [ values of latches and shift ] ], or null
             %
-            /flatten {  % hd len -> array
+            /nodes //pdf417.stepscachefetch exec def
 
-                dup array 3 1 roll                           % pos = len; out = array(len)
-
-                {                                            % out hd pos
-                    1 index null eq { exit } if              % done when hd is null
-                    1 index 1 get                            % ... seg = hd[1]
-                    exch 1 index length sub                  % ... pos -= length(seg)
-                    3 index 1 index 3 index putinterval      % out[pos..] = seg
-                    exch pop                                 % drop seg
-                    exch 0 get exch                          % hd = hd[0]
-                } loop
-
-                pop pop                                      % return out
-
+            /nodefor {  % lengths -> node
+                /lens exch def
+                /shortest //pdf417.e lens { 2 copy gt {exch} if pop } forall def
+                /lens [ lens { dup //pdf417.e lt { shortest sub } if } forall ] def
+                /key 0 lens { 15 2 copy gt {exch} if pop exch 16 mul add } forall def
+                nodes key known not {
+                    nodes key [ lens [ 16 {null} repeat ] ] put
+                } if
+                nodes key get
             } def
 
-            in {
+            /latchvals {  % from to -> [ values ]
+                //pdf417.latseq 2 index get exch get
+                [ 3 1 roll {                                      % submode latch
+                    charvals 3 -1 roll get 1 index get            % latch value
+                    exch //pdf417.al exch sub                     % value submode'
+                } forall pop ]
+            } def
 
-                /char exch def
+            /makestep {  % node class -> step
+                /class exch def
+                /curlen exch 0 get 4 array copy def
+                /curopt [ //pdf417.textsubmodes { [ exch [] ] } forall ] def  % [ submode-before [ values ] ]
 
-                % Let each state adopt a cheaper chain from another state by
+                % Let each state adopt a cheaper encoding from another state by
                 % latching, relaxing repeatedly until no improvement remains
                 {
                     /imp false def
@@ -854,14 +871,10 @@ begin
                             /cost curlen x get //pdf417.latlen x get y get add def
                             cost curlen y get lt {
                                 curlen y cost put
-                                /latyseg //pdf417.latseq x get y get def
-                                curseqhd y
-                                    latyseg length 0 eq
-                                    { curseqhd x get }
-                                    { [ curseqhd x get latyseg ] }
-                                    ifelse
-                                put
-                                curseqlen y curseqlen x get latyseg length add put
+                                curopt y [
+                                    curopt x get aload pop
+                                    [ exch aload pop x y latchvals aload pop ]
+                                ] put
                                 /imp true def
                             } if
                         } forall
@@ -869,99 +882,71 @@ begin
                     imp not {exit} if
                 } loop
 
-                /nxtlen [ //pdf417.e //pdf417.e //pdf417.e //pdf417.e ] def
-                //pdf417.textsubmodes { nxtseqhd exch null put } forall
-                //pdf417.textsubmodes { nxtseqlen exch 0 put } forall
-
+                /nxtlen [ 4 {//pdf417.e} repeat ] def
+                /nxtopt [ 4 {null} repeat ] def
                 //pdf417.textsubmodes {
                     /x exch def
-
-                    {  % loop for common exit
-
-                        charvals x get char known not {exit} if
-
-                        % Append the character in state x: nxtseq[x] := curseq[x] + [char]
+                    class 1 x bitshift and 0 ne {
+                        % The character in state x
                         /cost curlen x get 1 add def
                         cost nxtlen x get lt {
                             nxtlen x cost put
-                            nxtseqhd x [ curseqhd x get [ char ] ] put
-                            nxtseqlen x curseqlen x get 1 add put
+                            nxtopt x [ curopt x get aload pop x exch ] put
                         } if
-
-                        % Append the character by shifting y -> x (y != x; stays in y)
+                        % The character by shifting y -> x (y != x; stays in y)
                         //pdf417.textsubmodes {
                             /y exch def
                             x y ne {
                                 /cost curlen y get //pdf417.shftlen y get x get add 1 add def
                                 cost nxtlen y get lt {
                                     nxtlen y cost put
-                                    nxtseqhd y [
-                                        curseqhd y get
-                                        [ x //pdf417.a eq {//pdf417.as} {//pdf417.ps} ifelse  char ]
+                                    nxtopt y [
+                                        curopt y get aload pop x exch
+                                        [ exch aload pop charvals y get x //pdf417.a eq {//pdf417.as} {//pdf417.ps} ifelse get ]
                                     ] put
-                                    nxtseqlen y curseqlen y get 2 add put
                                 } if
                             } if
                         } forall
-
-                        exit
-                    } loop
-
+                    } if
                 } forall
 
-                /curlen nxtlen def
-                curseqhd  nxtseqhd   /curseqhd exch def   /nxtseqhd exch def
-                curseqlen nxtseqlen  /curseqlen exch def  /nxtseqlen exch def
+                [ nxtlen nodefor nxtopt aload pop ] readonly
+            } def
 
-            } forall
-
-            %
-            % Select the optimal sequence
-            %
-            /minseq //pdf417.e def
-            /bestsm -1 def
-            //pdf417.textsubmodes {
-                /k exch def
-                curlen k get minseq lt {
-                    /minseq curlen k get def
-                    /bestsm k def
-                } if
-            } forall
-            bestsm -1 ne {
-                /txtseq curseqhd bestsm get curseqlen bestsm get flatten def
-            } if
+            /steps [
+                [ [ 4 {//pdf417.e} repeat ] dup submode 0 put currentglobal true setglobal exch nodefor exch setglobal ]
+                in {
+                    alltext exch get 1 index 0 get                % step class node
+                    dup 1 get 2 index get
+                    dup null eq {
+                        pop 2 copy exch
+                        currentglobal true setglobal 3 1 roll makestep exch setglobal
+                        1 index 1 get 3 index 2 index put
+                    } if
+                    3 1 roll pop pop                              % step step'
+                } forall
+            ] def
 
             %
-            % Encode the sequence
+            % Select the submode to finish in and trace back, leaving the values with the first on top
             %
-            /text minseq array def
-            /k 0 def /l 0 def {
-                k txtseq length ge {exit} if
-
-                /char txtseq k get def
-
-                %
-                % Encode character
-                %
-                char textencfuncs submode get load exec addtotext
+            /minlen //pdf417.e def
+            /k 0 def
+            steps in length get 0 get 0 get {
+                dup minlen lt { /minlen exch def /submode k def } { pop } ifelse
                 /k k 1 add def
-
-                %
-                % Encode shifted next character
-                %
-                char //pdf417.as eq char //pdf417.ps eq or {
-                    txtseq k get char //pdf417.as eq {enca} {encp} ifelse addtotext
-                    /k k 1 add def
-                } if
-
-                %
-                % Latches to new submode
-                %
-                char //pdf417.al eq {/submode //pdf417.a def} if
-                char //pdf417.ll eq {/submode //pdf417.l def} if
-                char //pdf417.ml eq {/submode //pdf417.m def} if
-                char //pdf417.pl eq {/submode //pdf417.p def} if
-            } loop
+            } forall
+            /x submode def
+            mark
+            in length -1 1 {
+                steps 1 index get x 1 add get aload pop           % k before having values
+                4 2 roll /x exch def                              % having values k
+                in exch 1 sub get charvals 4 -1 roll get exch get % values value
+                exch dup length 1 sub -1 0 { 1 index exch get exch } for pop
+            } for
+            counttomark array /text exch def
+            0 1 text length 1 sub { text exch 3 -1 roll put } for
+            pop
 
             text length 2 mod 1 eq {
                 submode //pdf417.p eq {
@@ -1015,13 +1000,7 @@ begin
                 /text [ text aload pop pad ] def
             } if
 
-            /out text length 2 idiv array def
-            0 1 out length 1 sub {
-                /k exch def
-                out k text k 2 mul get 30 mul text k 2 mul 1 add get add put
-            } for
-
-            out
+            [ 0 2 text length 1 sub { text exch 2 getinterval aload pop exch 30 mul add } for ]
 
         } def
 
@@ -1224,13 +1203,13 @@ begin
 
     (matrix.layout) //pdf417.before exec
 
+    /bitbuf 17 string def
+
     %
-    % Return the 17 bits for a codeword in a given cluster
+    % Push the 17 bits for a codeword in a given cluster
     %
     /cwtobits {
-        //pdf417.clusters exch get exch get /v exch def
-        [ 17 {0} repeat v 2 17 string cvrs {48 sub} forall ]
-        dup length 17 sub 17 getinterval
+        //pdf417.clusters exch get exch get 2 bitbuf cvrs {48 sub} forall
     } def
 
     %
@@ -1263,12 +1242,12 @@ begin
 
         pixs i rwid mul [
             1 1 1 1 1 1 1 1 0 1 0 1 0 1 0 0 0
-            lcw i 3 mod cwtobits aload pop
-            cws c i mul c getinterval { i 3 mod cwtobits aload pop } forall
+            lcw i 3 mod cwtobits
+            cws c i mul c getinterval { i 3 mod cwtobits } forall
             compact {
                 1
             } {
-                rcw i 3 mod cwtobits aload pop
+                rcw i 3 mod cwtobits
                 1 1 1 1 1 1 1 0 1 0 0 0 1 0 1 0 0 1
             } ifelse
         ] putinterval
