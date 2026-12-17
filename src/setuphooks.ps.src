@@ -73,15 +73,19 @@ begin
         %
         % Lookup procedure in hooks dict and define in caller's dictionary:
         %
-        %     encodername.hookname > hookname > {pop pop}
+        %     encodername.hookname > hookname > {pop}
         %
         hooksdict null ne {
             hooksdict 2 index known {hooksdict 2 index get} {
             hooksdict 1 index known {hooksdict 1 index get}
-            { {pop pop} } ifelse} ifelse
-        } { {pop pop} } ifelse
-        exch pop                                            % /encodername.hookname {userhook}
-        mark encname cvn 3 -1 roll /exec load ] cvx         % /encodername.hookname {wrapper}
+            { null } ifelse} ifelse
+        } { null } ifelse
+        exch pop                                                % /encodername.hookname userhook
+        dup null eq {
+            pop {pop}
+        } {
+            mark encname cvn 3 -1 roll /exec load ] cvx         % /encodername.hookname {wrapper}
+        } ifelse
         targetdict 3 1 roll put
 
     } forall
