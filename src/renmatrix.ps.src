@@ -446,8 +446,11 @@ begin
     %
     % Convert pixs to string for efficient padding and comparison
     %
-    /spixs pixs length string def
-    0 pixs { spixs 2 index 3 -1 roll put 1 add } forall pop
+    /spixs pixx pixycomp mul string def
+    0 pixx spixs length 1 sub {
+        /row spixs 2 index pixx getinterval def
+        pixs exch pixx getinterval aload length 1 sub -1 0 { row exch 3 -1 roll put } for
+    } for
     /pixs spixs def
 
     (render.convert) //renmatrix.after exec
