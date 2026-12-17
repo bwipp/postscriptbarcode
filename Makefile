@@ -108,10 +108,72 @@ all: resource packaged_resource monolithic monolithic_package
 .PHONY: clean
 clean:
 	$(RM) $(cleanlist)
+	$(RM) -r $(DSTDIR)/perf
 
 .PHONY: test
 test: all
 	tests/run_tests
+
+#
+#  Compare the cost of this build with that of an earlier one, in CPU
+#  instructions. The ci-performance job runs these targets.
+#
+#    make perf                              Fail if the cost has grown
+#    make perf PERF_AGAINST=2026-10-26      Against a given tag or commit
+#    make perf PERF_ARGS="--only qrcode"    Options of profile_encoders.pl, with
+#                                           any $$ doubled
+#    make perf-release                      Report the change since the last release
+#    make perf-year                         Report the change over a year
+#
+#  The cost is compared with that of HEAD when the sources have uncommitted
+#  changes, otherwise with the commit that the upstream branch has reached,
+#  and otherwise with the parent commit. PERF_PREPARE is a command to run in
+#  the tree that is compared with, before it is built.
+#
+PERF_AGAINST ?= $(shell \
+	if ! git diff --quiet HEAD -- src 2>/dev/null; then echo HEAD; \
+	elif up=$$(git merge-base HEAD '@{upstream}' 2>/dev/null) && [ "$$up" != "$$(git rev-parse HEAD)" ]; then echo $$up; \
+	else echo HEAD~1; fi)
+PERF_COMMIT := $(shell git rev-parse --short=12 --verify --quiet '$(PERF_AGAINST)^{commit}' 2>/dev/null)
+PERF_DIR := $(DSTDIR)/perf/$(PERF_COMMIT)
+PERF_ARGS ?=
+PERF_REPORT ?=
+PERF_PREPARE ?= true
+PERF_CASES := contrib/development/profile_encoders_regular.tsv contrib/development/profile_encoders_long.tsv
+PERF_COMPARE = contrib/development/profile_encoders.pl --against $(PERF_DIR)/$(MONOLITHIC_FILE)
+
+$(PERF_DIR)/$(MONOLITHIC_FILE):
+	@test -n "$(PERF_COMMIT)" || { echo "Nothing to compare with: PERF_AGAINST=$(PERF_AGAINST)" >&2; exit 1; }
+	mkdir -p $(PERF_DIR)
+	git archive $(PERF_COMMIT) | tar -x -C $(PERF_DIR)
+	cd $(PERF_DIR) && $(PERF_PREPARE)
+	$(MAKE) -C $(PERF_DIR) monolithic || { $(RM) $@; exit 1; }
+
+.PHONY: perf-build
+perf-build: monolithic $(PERF_DIR)/$(MONOLITHIC_FILE)
+	@:
+
+# The output of the builds is folded away in the log of a GitHub Actions job
+.PHONY: perf
+perf:
+	@[ -z "$$GITHUB_ACTIONS" ] || echo "::group::Build of $(PERF_AGAINST), to compare with"; \
+	$(MAKE) --no-print-directory perf-build; built=$$?; \
+	[ -z "$$GITHUB_ACTIONS" ] || echo "::endgroup::"; \
+	[ $$built = 0 ] || { echo "The build failed" >&2; exit 1; }
+	@echo "Comparing with $(PERF_AGAINST)"
+	@$(PERF_COMPARE) $(PERF_REPORT) $(PERF_ARGS) compare $(PERF_CASES)
+
+# Slowdowns that are each within the tolerance accumulate, so these report
+# without failing for a case that costs more
+.PHONY: perf-release
+perf-release:
+	@old=$$(git describe --tags --match '20*' --abbrev=0 HEAD^ 2>/dev/null); \
+	$(MAKE) --no-print-directory perf PERF_AGAINST="$$old" PERF_REPORT=--report
+
+.PHONY: perf-year
+perf-year:
+	@old=$$(git tag --list '20*' | sort | awk -v c="$$(date -d "$$(git log -1 --format=%cs) -1 year" +%F)" '$$0 >= c' | head -1); \
+	$(MAKE) --no-print-directory perf PERF_AGAINST="$$old" PERF_REPORT=--report
 
 $(SRCDIR)/%.ps.d: $(SRCDIR)/%.ps.src $(UPR_FILE)
 	$(DSTDIR)/make_deps.pl $< $(addsuffix /Resource,$(RESDIR) $(PACKAGEDIR)) >$@

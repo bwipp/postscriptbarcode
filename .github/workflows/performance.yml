@@ -1,0 +1,66 @@
+---
+name: BWIPP performance
+
+on:
+  push:
+    branches:
+      - "*"
+  pull_request:
+    branches:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  #
+  #  Performance relative to the code before the change and to earlier releases
+  #
+
+  ci-performance:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # For the commit before the change and the releases
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghostscript valgrind
+
+      - name: Fix PATH for CI
+        run: sed -i "s|/usr/local/bin:||" build/make_resource.pl
+
+      - name: Build
+        run: make -j "$(nproc)" monolithic
+
+      - name: Compare instruction counts with the commit before the change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=HEAD~1  # A new branch, a tag or a forced push
+          make -j "$(nproc)" perf PERF_AGAINST="$BASE" \
+            PERF_ARGS="--counter valgrind --jobs $(nproc)" \
+            PERF_PREPARE='sed -i "s|/usr/local/bin:||" build/make_resource.pl'
+
+      - name: Fetch the release tags, which a fork may lack
+        run: git fetch --no-recurse-submodules --tags https://github.com/bwipp/postscriptbarcode.git
+
+      - name: Report the change since the last release
+        run: >
+          make -j "$(nproc)" perf-release
+          PERF_ARGS="--counter valgrind --jobs $(nproc)"
+          PERF_PREPARE='sed -i "s|/usr/local/bin:||" build/make_resource.pl'
+
+      - name: Report the change over a year
+        run: >
+          make -j "$(nproc)" perf-year
+          PERF_ARGS="--counter valgrind --jobs $(nproc)"
+          PERF_PREPARE='sed -i "s|/usr/local/bin:||" build/make_resource.pl'

@@ -1303,6 +1303,48 @@ gs -q -dNOSAFER -dNOPAUSE -dBATCH -sDEVICE=nullpage \
 The resource timer uses the hooks framework to measure time spent in each phase
 of resource execution, with hierarchical grouping of related phases.
 
+Instruction counts, which are repeatable on a loaded machine where times are not:
+
+```bash
+CASES=contrib/development/profile_encoders_regular.tsv
+contrib/development/profile_encoders.pl measure $CASES                    # Encode and render cost of each case
+contrib/development/profile_encoders.pl --only qrcode-url phases $CASES   # Cost of each hooked phase
+contrib/development/profile_encoders.pl --against OLD.ps compare $CASES   # Compare with another barcode.ps
+```
+
+The cases are inputs of regular size and `--scale` lengthens those that are
+generated. `profile_encoders_long.tsv` holds some at eight times the length,
+which show a cost that grows faster than the data. A shared resource such as a renderer costs the same for every
+symbol, so judge changes to it by the small linear cases: a cost that is lost
+in a large symbol can double that of an EAN-13.
+
+`make perf` compares the working tree with the code before the change, which
+it builds once beneath `build/perf`, and takes under a minute, so run it before
+pushing a change to a hot path. Uncommitted changes to the sources are compared
+with `HEAD`, otherwise the commits that the upstream branch lacks are compared
+with it, and otherwise the last commit with its parent:
+
+```bash
+make -j $(nproc) perf                         # Regular cases and some at eight times the length
+make perf PERF_AGAINST=2026-10-26             # Against a given tag or commit
+make perf PERF_ARGS="--only '^qrcode'"        # Options of profile_encoders.pl, with any $ doubled
+make perf-release                             # Report the change since the last release, without failing
+make perf-year                                # Report the change over a year, without failing
+```
+
+It fails when a case costs over 25% more and at least 0.1M instructions more,
+or when the median case, or the median case of the linear symbols, costs over
+5% more. The cases that are marked `SLOWER` can then be broken down with
+`phases`, for each build in turn using `--bwipp`, where both builds have hooks.
+
+The `ci-performance` job runs the same targets, comparing each push with the
+commit that preceded it, with both builds made and measured on the same
+runner. It takes far longer than the other jobs, so it has a workflow of its
+own, `.github/workflows/performance.yml`. A slowdown that is the accepted price of a change therefore fails only
+the push that makes it. The reports compare with the last release and with the
+oldest release of the past year, since slowdowns that are each within the
+tolerance accumulate. The targets need Linux perf or valgrind, and GNU date.
+
 
 ### Hooks Framework
 
@@ -1325,6 +1367,11 @@ times as required):
 ```
 
 The above as examples of existing hooks placed at execution phase boundaries.
+
+Non-trivial work belongs within a phase that is hooked, since the cost of work
+outside of every phase is not attributed to its resource and goes unnoticed.
+The `phases` report of `profile_encoders.pl` gives such work as `(unhooked)`,
+with the last hook that preceded it.
 
 **Configuring hooks procedures:**
 
