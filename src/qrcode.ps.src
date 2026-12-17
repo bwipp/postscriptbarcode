@@ -731,7 +731,7 @@ def
 
 /qrcode {
 
-    256 dict begin
+    257 dict begin  % 202 entries, sized past a power of two since their lookups are longer in a table of 256
     {
 
     (input.processoptions) //qrcode.before exec
@@ -970,56 +970,42 @@ def
     %
     % Encoding functions
     %
-    /tobin {
-        string dup length 1 sub 0 exch 1 exch {1 index exch 48 put} for
-        dup 3 -1 roll 2 2 index length string cvrs dup length 2 index length exch sub exch putinterval
+    % The result is valid until the next call
+    /binbuf 32 string def
+    /tobin {  % value length -> bits
+        1 1 index bitshift 3 -1 roll add 2 binbuf cvrs 1 3 -1 roll getinterval
+    } def
+
+    /tobits {  % pos value length -> pos'
+        tobin out 2 index 2 index putinterval length add
+    } def
+
+    /newout {  % length -> -
+        { string } stopped {
+            pop /bwipp.qrcodeInputTooLarge (The input data exceeds the implementation limits) //raiseerror exec
+        } if /out exch def
     } def
 
     /encA {
         /in exch def
-        in length 11 mul 2 idiv 1 add
-        { string } stopped {
-            pop /bwipp.qrcodeInputTooLarge (The input data exceeds the implementation limits) //raiseerror exec
-        } if /out exch def
-        /k 0 def /m 0 def {
-            k in length eq {exit} if
-            k in length 1 sub lt {
-                charvals in k get get 45 mul charvals in k 1 add get get add 11 tobin
-                /k k 2 add def
-            } {  % Final character
-                charvals in k get get 6 tobin
-                /k k 1 add def
-            } ifelse
-            dup out exch m exch putinterval
-            length m add /m exch def
-        } loop
-        out 0 m getinterval
+        in length 11 mul 2 idiv 1 add newout
+        0 0 2 in length 2 sub {
+            in exch 2 getinterval aload pop charvals exch get exch charvals exch get 45 mul add 11 tobits
+        } for
+        in length 2 mod 1 eq {  % Final character
+            charvals in dup length 1 sub get get 6 tobits
+        } if
+        out 0 3 -1 roll getinterval
     } def
 
     /encN {
         /in exch def
-        in length 10 mul 3 idiv 1 add
-        { string } stopped {
-            pop /bwipp.qrcodeInputTooLarge (The input data exceeds the implementation limits) //raiseerror exec
-        } if /out exch def
-        /k 0 def /m 0 def {
-            k in length eq {exit} if
-            k in length 2 sub lt {
-                in k 3 getinterval 0 exch {exch 10 mul 48 sub add} forall 10 tobin
-                /k k 3 add def
-            } {
-                k in length 2 sub eq {  % Two final digits
-                    in k 2 getinterval 0 exch {exch 10 mul 48 sub add} forall 7 tobin
-                    /k k 2 add def
-                } {  % One final digit
-                    in k 1 getinterval 0 exch {exch 10 mul 48 sub add} forall 4 tobin
-                    /k k 1 add def
-                } ifelse
-            } ifelse
-            dup out exch m exch putinterval
-            length m add /m exch def
-        } loop
-        out 0 m getinterval
+        in length 10 mul 3 idiv 1 add newout
+        0 0 3 in length 1 sub {
+            in exch dup in length exch sub 3 2 copy gt {exch} if pop getinterval  % Three digits, or the one or two that remain
+            0 1 index {exch 10 mul 48 sub add} forall exch length 3 mul 1 add tobits
+        } for
+        out 0 3 -1 roll getinterval
     } def
 
     /encB {
@@ -1027,33 +1013,22 @@ def
         fnc1mode {  % FNC1 as GS
             /in [ in { dup //qrcode.fn1 eq {pop 29} if } forall ] def
         } if
-        in length 8 mul
-        { string } stopped {
-            pop /bwipp.qrcodeInputTooLarge (The input data exceeds the implementation limits) //raiseerror exec
-        } if /out exch def
-        0 1 in length 1 sub {
-            /k exch def
-            in k get cvi 8 tobin
-            out k 8 mul 3 -1 roll putinterval
-        } for
+        in length 8 mul newout
+        0 in {
+            256 add 2 binbuf cvrs pop out 1 index binbuf 1 8 getinterval putinterval 8 add
+        } forall pop
         out
     } def
 
     /encK {
         /in exch def
-        in length 2 idiv 13 mul
-        { string } stopped {
-            pop /bwipp.qrcodeInputTooLarge (The input data exceeds the implementation limits) //raiseerror exec
-        } if /out exch def
-        /k 0 def /m 0 def {
-            k in length eq {exit} if
-            in k get 256 mul in k 1 add get add
+        in length 2 idiv 13 mul newout
+        0 0 2 in length 1 sub {
+            in exch 2 getinterval aload pop exch 256 mul add
             dup 16#E040 lt {16#8140} {16#C140} ifelse sub
             dup -8 bitshift 16#C0 mul exch 16#00FF and add
-            13 tobin dup out exch m exch putinterval
-            length m add /m exch def
-            /k k 2 add def
-        } loop
+            13 tobits
+        } for pop
         out
     } def
 
@@ -1213,12 +1188,13 @@ def
     } ifelse
 
     %
-    % Encode unterminated bitstream for each compatible vergrp separately
+    % Encode unterminated bitstream for a vergrp, which is left as -1 if that is not possible
     %
     /msgbits [ 39 {-1} repeat ] def
 
-    verset {
+    /encodegrp {  % vergrp -> -
         /ver exch def
+        msgbits ver -1 put
 
         %
         % Derive optimal sequence using stack-based accumulation
@@ -1261,6 +1237,7 @@ def
                     //qrcode.B exit
                 } if
                 mode //qrcode.B eq {
+                    numB 1 ge {//qrcode.B exit} if
                     //qrcode.modeBKbeforeB KbeforeB {//qrcode.K exit} if
                     //qrcode.modeBKbeforeA KbeforeA {//qrcode.K exit} if
                     //qrcode.modeBKbeforeN KbeforeN {//qrcode.K exit} if
@@ -1305,7 +1282,7 @@ def
             dup //qrcode.K eq fnc1mode and {pop //qrcode.B} if  % No kanji in FNC1 mode
             dup mode eq {  % Same mode - grow the pending segment, deferring extraction
                 pop
-                /i i mode //qrcode.K eq {2} {1} ifelse add def
+                /i i mode //qrcode.K eq {2} {numB 1 gt {numB} {1} ifelse} ifelse add def  % Byte mode keeps a run that only it can encode
             } {  % Change mode - materialise the pending segment beneath the new mode, then start a new one
                 segstart 0 ge {msg segstart i segstart sub getinterval exch} if
                 dup /mode exch def
@@ -1367,16 +1344,25 @@ def
             msgbits ver bits put
             exit
         } loop
-        rmqrcands null ne {  % Stop at the first rMQR candidate that fits
-            msgbits ver get dup -1 ne {
-                length rmqrdmods ver get le {exit} if
-            } { pop } ifelse
-        } if
-    } forall
+    } def
+
+    rmqrcands null ne {
+        verset {  % Stop at the first rMQR candidate that fits
+            dup encodegrp
+            msgbits 1 index get dup -1 ne {
+                length rmqrdmods 3 -1 roll get le {exit} if
+            } { pop pop } ifelse
+        } forall
+    } {
+        verset { msgbits exch null put } forall  % Encoded when first required
+    } ifelse
 
     options /debugbitseqs known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
-    and { /bwipp.debugbitseqs msgbits //raiseerror exec } if
+    and {
+        0 1 msgbits length 1 sub { dup msgbits exch get null eq {encodegrp} {pop} ifelse } for
+        /bwipp.debugbitseqs msgbits //raiseerror exec
+    } if
 
     %
     % Lookup the most appropriate symbol specification
@@ -1411,12 +1397,15 @@ def
         frmt (micro) eq fnc1mode and {/okay false def} if  % FNC1 mode is only available in full and rmqr
         rmqrcands null eq version (unset) ne and version vers ne and {/okay false def} if  % The version must match that supplied
         ecb1 -1 eq ecb2 -1 eq or {/okay false def} if % Error correction level must be valid
-        /verbits msgbits vergrp get def
-        verbits -1 eq {                               % Bitstream must be available
-            /okay false def
-        } {
-            verbits length dmod gt {/okay false def} if  % and fit into data modules
-        } ifelse
+        okay {
+            msgbits vergrp get null eq {vergrp encodegrp} if
+            /verbits msgbits vergrp get def
+            verbits -1 eq {                           % Bitstream must be available
+                /okay false def
+            } {
+                verbits length dmod gt {/okay false def} if  % and fit into data modules
+            } ifelse
+        } if
         /term (000000000) 0 //qrcode.termlens vergrp get getinterval def
         okay {exit} if
     } for
@@ -1469,8 +1458,8 @@ def
     % Expand the message bits by adding padding as necessary
     %
     /pad dmod string def
-    0 1 pad length 1 sub {pad exch 48 put} for
     pad 0 msgbits putinterval
+    msgbits length 1 pad length 1 sub {pad exch 48 put} for
     /padnum 0 def
     msgbits length 8 div ceiling 8 mul cvi 8 dmod lc4b {5} {1} ifelse sub {
         pad exch //qrcode.padstrs padnum get putinterval
@@ -1480,19 +1469,14 @@ def
     %
     % Evaluate the padded message into codewords
     %
-    /cws dcws array def
-    0 1 cws length 1 sub {
-        /c exch def
-        /bpcw 8 def
-        lc4b c cws length 1 sub eq and {/bpcw 4 def} if
-        /cwb pad c 8 mul bpcw getinterval def
-        /cw 0 def
-        0 1 bpcw 1 sub {
-            /i exch def
-            /cw cw 2 bpcw i sub 1 sub exp cvi cwb i get 48 sub mul add def
+    /radstr (2#00000000) 10 string copy def
+    /cws [
+        0 8 dmod 1 sub {
+            pad exch 1 index length 1 index sub 8 2 copy gt {exch} if pop getinterval
+            radstr 2 2 index putinterval
+            length 2 add radstr 0 3 -1 roll getinterval cvi
         } for
-        cws c cw put
-    } for
+    ] def
 
     %
     % Short final data byte in M1 and M3 symbols has high-order value
@@ -1773,61 +1757,57 @@ def
     /nmasks maskbits length def
 
     %
-    % Build masklayers from the extruded funcpatlayers, with function cell
-    % values included (as 0 or 255), walking positions sequentially with
-    % the column kept on the stack
+    % Build masklayers from the extruded funcpatlayers
     %
     /masklayers rows cols mul array def
-    0 1 rows 1 sub {
-        /j exch def
-        /jc j cols mul def
-        /fprow funcpatlayers j 6 mul 72 mod 6 getinterval def
-        0 1 cols 1 sub {         % i
-            jc 1 index add       % i pos
-            pixs 1 index get     % i pos v
-            dup -1 eq {
-                pop fprow 2 index 6 mod get
-            } {
-                255 mul
-            } ifelse             % i pos val
-            masklayers 3 1 roll put
-            pop
-        } for
+    0 1 rows 1 sub {                                             % j
+        dup 12 lt {
+            /pat funcpatlayers 2 index 6 mul 6 getinterval def
+            /row masklayers 2 index cols mul cols getinterval def
+            0 6 cols 6 sub { row exch pat putinterval } for
+            row cols dup 6 mod sub pat 0 cols 6 mod getinterval putinterval
+        } {
+            masklayers 1 index cols mul masklayers 3 index 12 mod cols mul cols getinterval putinterval
+        } ifelse
+        pop
     } for
 
     %
-    % Walk the symbol placing the bitstream by merging it into masklayers
+    % Walk the symbol merging the bitstream, as 0 or 255 for every mask, into
+    % the data cells of masklayers and replacing the function cells with their
+    % value, likewise
     %
-    /posx cols format (rmqr) ne {1} {2} ifelse sub def
-    /posy rows 1 sub def
-    /dir -1 def  % -1 is upwards, 1 is downwards
-    /col 1 def   % 0 is left bit, 1 is right bit
-    /num 0 def
-    { % loop
-        posx 0 lt {exit} if
-        /pos posx posy qmv def
-        pixs pos get -1 eq {
-            masklayers pos 2 copy get
-            cws num 8 idiv get 7 num 8 mod sub neg bitshift 1 and 255 mul
-            xor put
-            /num num 1 add def
-        } if
-        col 1 eq {
-            /col 0 def
-            /posx posx 1 sub def
+    /placecell {  % mark bit ... pos -> mark ... pos
+        pixs 1 index get dup -1 eq {
+            pop masklayers 1 index 2 copy get 5 -1 roll xor put
         } {
-            /col 1 def
-            /posx posx 1 add def
-            /posy posy dir add def
-            posy 0 lt posy rows ge or {  % Turn around at top and bottom
-                /dir dir -1 mul def
-                /posy posy dir add def
-                /posx posx 2 sub def
-                % Hop over the timing pattern in full size symbols
-                format (full) eq posx 6 eq and {/posx posx 1 sub def} if
-            } if
+            255 mul masklayers 2 index 3 -1 roll put
         } ifelse
+    } def
+
+    % The bits of the codewords are placed from the stack
+    mark
+    cws length 1 sub -1 0 {  % First bit on top
+        cws exch get 8 { dup 1 and 255 mul exch -1 bitshift } repeat pop
+    } for
+    /up true def
+    /posx cols format (rmqr) ne {1} {2} ifelse sub def
+    {  % loop over pairs of columns
+        posx 1 lt {exit} if
+        posx
+        up { rows 1 sub cols mul add cols neg posx } { cols dup rows 1 sub mul posx add } ifelse
+        { placecell 1 sub placecell pop } for
+        /up up not def
+        /posx posx 2 sub def
+        format (full) eq posx 6 eq and {/posx 5 def} if  % Hop over the timing pattern in full size symbols
     } loop
+    cleartomark
+
+    % The column outside of the pairs has only function cells
+    format (full) eq {6} {format (micro) eq {0} {cols 1 sub} ifelse} ifelse
+    cols rows cols mul 1 sub {
+        masklayers exch dup pixs exch get 255 mul put
+    } for
 
     (matrix.layout.data) //qrcode.after exec
 
