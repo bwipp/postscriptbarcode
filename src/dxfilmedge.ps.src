@@ -43,12 +43,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/dxfilmedge [/before /after] //setuphooks exec
 
 %
 % The data track's start and stop patterns, and the clock track: a long
@@ -71,6 +74,8 @@ begin
 
     16 dict begin
     {
+
+    (encode) //dxfilmedge.before exec
 
     /dontdraw false def
     /rowheight 3 def
@@ -208,6 +213,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //dxfilmedge.after exec
 
     _render //renmatrix if
 

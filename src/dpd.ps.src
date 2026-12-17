@@ -44,13 +44,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code128 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/dpd [/before /after] //setuphooks exec
 
 /dpd.chars (0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ) readonly def
 /dpd.alnumlen 9 def                                   % Postal code and the tracking number prefix, then digits
@@ -61,6 +64,8 @@ begin
 
     35 dict begin
     {
+
+    (encode) //dpd.before exec
 
     /dontdraw false def
     /includetext false def
@@ -190,6 +195,8 @@ begin
     args (borderbottom) 3.0 put
     args (opt) options put
     args
+
+    (encode) //dpd.after exec
 
     _render //renlinear if
 

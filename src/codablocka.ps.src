@@ -43,13 +43,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /code39 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/codablocka [/before /after] //setuphooks exec
 
 /codablocka.barchars (0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%) readonly def
 /codablocka.filler //codablocka.barchars ( ) search pop length exch pop exch pop def  % SPACE
@@ -109,6 +112,8 @@ begin
     %
     /codablocka ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
+
+    (input.encoding) //codablocka.before exec
 
     %
     % Symbol character values of the data
@@ -181,6 +186,10 @@ begin
         dup //codablocka.minrowheight lt { pop //codablocka.minrowheight } if
     } { rowheight } ifelse def
 
+    (input.encoding) //codablocka.after exec
+
+    (matrix.layout) //codablocka.before exec
+
     %
     % Row bits; the start and stop characters run through the interior
     % separators, which span the row indicators and data, and the top and
@@ -220,6 +229,8 @@ begin
     } for
     pixs pos allone putinterval
     rowheights ri sepheight put
+
+    (matrix.layout) //codablocka.after exec
 
     %
     % Report the choices in the form of the options that select them

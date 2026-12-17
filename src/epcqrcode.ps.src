@@ -42,13 +42,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /qrcode dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/epcqrcode [/before /after] //setuphooks exec
 
 /epcqrcode.maxbytes 331 def                           % The payload of a version 13 symbol at error correction level M
 /epcqrcode.maxlines 12 def
@@ -61,6 +64,8 @@ begin
 
     32 dict begin
     {
+
+    (encode) //epcqrcode.before exec
 
     /dontdraw false def
     /parse false def
@@ -268,6 +273,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //epcqrcode.after exec
 
     _render //renmatrix if
 

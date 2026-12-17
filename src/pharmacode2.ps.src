@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/pharmacode2 [/before /after] //setuphooks exec
 
 /pharmacode2.base3sub [ 3 1 2 ] readonly def
 /pharmacode2.base3map [ 2 0 1 ] readonly def
@@ -56,6 +59,8 @@ begin
 
     27 dict begin
     {
+
+    (encode) //pharmacode2.before exec
 
     /dontdraw false def
     /includetext false def      % Enable/disable text
@@ -161,6 +166,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //pharmacode2.after exec
 
     _render //renlinear if
 

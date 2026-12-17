@@ -41,18 +41,24 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-6 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /datamatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/gs1datamatrix [/before /after] //setuphooks exec
+
 /gs1datamatrix {
 
     32 dict begin
     {
+
+    (encode) //gs1datamatrix.before exec
 
     /dontdraw false def
     /parse false def
@@ -150,6 +156,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //gs1datamatrix.after exec
 
     _render //renmatrix if
 

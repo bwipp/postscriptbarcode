@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/plessey [/before /after] //setuphooks exec
 
 /plessey.barchars (0123456789ABCDEF) readonly def
 
@@ -93,6 +96,8 @@ begin
 
     37 dict begin
     {
+
+    (encode) //plessey.before exec
 
     /dontdraw false def
     /includetext false def    % Enable/disable text
@@ -249,6 +254,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //plessey.after exec
 
     _render //renlinear if
 

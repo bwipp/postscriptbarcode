@@ -41,14 +41,17 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /rsecprime dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code93i [/before /after] //setuphooks exec
 
 % Symbol values 0 to 46 are those of Code 93
 /code93i.encs [
@@ -171,6 +174,8 @@ begin
             } if
         } { pop } ifelse
     } forall
+
+    (input.encoding) //code93i.before exec
 
     %
     % FNC1 in second position follows an AIM application indicator of one letter or two digits,
@@ -519,6 +524,8 @@ begin
     /text text 0 l getinterval def
 
     /resolve_height //render exec dup -1 eq { pop 1.0 } if /height exch def
+
+    (input.encoding) //code93i.after exec
 
     <<
     /ren /renlinear

@@ -41,14 +41,17 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /databarexpandedstacked dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/gs1northamericancoupon [/before /after] //setuphooks exec
 
 /gs1northamericancoupon.aliases <<
     (coupontext)            /text1
@@ -70,6 +73,8 @@ begin
 
     36 dict begin
     {
+
+    (encode) //gs1northamericancoupon.before exec
 
     /dontdraw false def
     /includetext false def  % Enable/disable coupon text
@@ -171,6 +176,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //gs1northamericancoupon.after exec
 
     _render //renmatrix if
 

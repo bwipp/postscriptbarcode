@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/kix [/before /after] //setuphooks exec
 
 /kix.encs [
     (0033) (0123) (0132) (1023) (1032) (1122)
@@ -91,6 +94,8 @@ begin
 
     33 dict begin  % 31 entries, sized past a power of two so that a table rounded up to one is not nearly full
     {
+
+    (encode) //kix.before exec
 
     /dontdraw false def
     /includetext false def
@@ -199,6 +204,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //kix.after exec
 
     _render //renlinear if
 

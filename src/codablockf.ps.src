@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/codablockf [/before /after] //setuphooks exec
 
 /codablockf.swa -1 def  /codablockf.swb -2 def  /codablockf.swc -3 def  /codablockf.sft -4 def
 /codablockf.fn1 -5 def  /codablockf.fn2 -6 def  /codablockf.fn3 -7 def  /codablockf.fn4 -8 def
@@ -237,6 +240,8 @@ begin
 
     /c columns 4 ge columns 62 le and {columns} {8} ifelse def
     /rows rows 2 ge rows 44 le and {rows} {-1} ifelse def
+
+    (input.encoding) //codablockf.before exec
 
     % Parse the input
     /fncvals <<
@@ -645,9 +650,13 @@ begin
         rcws rcws length 1 sub csum 103 mod put
     } for
 
+    (input.encoding) //codablockf.after exec
+
     options /debugcws known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
     and { /bwipp.debugcws cws //raiseerror exec } if
+
+    (matrix.layout) //codablockf.before exec
 
     %
     % Derive the bits for each row
@@ -711,6 +720,8 @@ begin
     % Bottom separator
     pixs pos allone putinterval
     rowheights ri sepheight put
+
+    (matrix.layout) //codablockf.after exec
 
     %
     % Report the choices in the form of the options that select them

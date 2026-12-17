@@ -40,16 +40,22 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/daft [/before /after] //setuphooks exec
+
 /daft {
 
     23 dict begin
     {
+
+    (encode) //daft.before exec
 
     /dontdraw false def
     /height -1.0 def
@@ -137,6 +143,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //daft.after exec
 
     _render //renlinear if
 

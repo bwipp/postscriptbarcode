@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/koreapost [/before /after] //setuphooks exec
 
 /koreapost.barchars (0123456789) readonly def
 /koreapost.pitch 4 def                                % Slot pitch in modules; bars are one module wide
@@ -74,6 +77,8 @@ begin
 
     32 dict begin
     {
+
+    (encode) //koreapost.before exec
 
     /dontdraw false def
     /includetext false def
@@ -182,6 +187,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //koreapost.after exec
 
     _render //renlinear if
 

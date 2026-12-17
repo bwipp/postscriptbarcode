@@ -40,12 +40,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/flattermarken [/before /after] //setuphooks exec
 
 /flattermarken.encs [
     (0018) (0117) (0216) (0315) (0414) (0513) (0612) (0711) (0810)
@@ -58,6 +61,8 @@ begin
 
     27 dict begin
     {
+
+    (encode) //flattermarken.before exec
 
     /dontdraw false def
     /includetext false def   % Enable/disable text
@@ -139,6 +144,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //flattermarken.after exec
 
     _render //renlinear if
 

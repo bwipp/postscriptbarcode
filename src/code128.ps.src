@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-65 dict
+68 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code128 [/before /after] //setuphooks exec
 
 %
 % Special function characters
@@ -181,6 +184,8 @@ begin
         dontdraw /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledontdraw known} {pop false} ifelse and
         /uk.co.terryburton.bwipp._dontdraw dup where {exch get} {pop false} ifelse or not
     def
+
+    (input.encoding) //code128.before exec
 
     %
     % Parse the input
@@ -500,10 +505,14 @@ begin
     cws j csum put
     cws j 1 add 106 put  % stp
 
+    (input.encoding) //code128.after exec
+
     options /debugcws known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
     and { /bwipp.debugcws cws //raiseerror exec } if
 
+
+    (bars.layout) //code128.before exec
 
     %
     % Derive space bar succession
@@ -515,6 +524,8 @@ begin
     } for
 
     /sbs [sbs {48 sub} forall] def
+
+    (bars.layout) //code128.after exec
 
     /resolve_height //render exec dup -1 eq { pop 1.0 } if /height exch def
 

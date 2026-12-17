@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code93 [/before /after] //setuphooks exec
 
 /code93.encs [
     (131112) (111213) (111312) (111411) (121113)  % 0-4
@@ -107,6 +110,8 @@ begin
 
     38 dict begin
     {
+
+    (encode) //code93.before exec
 
     /dontdraw false def
     /includecheck false def  % Enable/disable checkdigit
@@ -262,6 +267,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //code93.after exec
 
     _render //renlinear if
 

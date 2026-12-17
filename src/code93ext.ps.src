@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code93 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code93ext [/before /after] //setuphooks exec
 
 /code93ext.extencs [
     (^SFT%U) (^SFT$A) (^SFT$B) (^SFT$C) (^SFT$D) (^SFT$E) (^SFT$F) (^SFT$G)
@@ -72,6 +75,8 @@ begin
 
     18 dict begin
     {
+
+    (encode) //code93ext.before exec
 
     /dontdraw false def
     /includetext false def
@@ -145,6 +150,8 @@ begin
     } if
     args (opt) options put
     args
+
+    (encode) //code93ext.after exec
 
     _render //renlinear if
 

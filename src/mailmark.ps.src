@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /datamatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/mailmark [/before /after] //setuphooks exec
 
 /mailmark.typetoversion <<
     (7)  (24x24)
@@ -65,6 +68,8 @@ begin
 
     12 dict begin
     {
+
+    (encode) //mailmark.before exec
 
     /type (unset) def  % 7, 9 or 29
     /parse false def
@@ -127,6 +132,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //mailmark.after exec
 
     _render //renmatrix if
 

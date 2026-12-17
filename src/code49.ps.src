@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code49 [/before /after] //setuphooks exec
 
 /code49.s1 -1 def /code49.s2 -2 def /code49.fn1 -3 def /code49.fn2 -4 def /code49.fn3 -5 def /code49.ns -6 def
 /code49.fna -7 def  % FNC1 in second position, after an AIM application indicator
@@ -949,6 +952,8 @@ dup [ exch 16 exch 1 32 getinterval aload pop ] /code49.weighty exch readonly de
         } if
     } if
 
+    (input.encoding) //code49.before exec
+
     %
     % Parse the input
     %
@@ -1205,6 +1210,10 @@ dup [ exch 16 exch 1 32 getinterval aload pop ] /code49.weighty exch readonly de
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
     and { /bwipp.debugcws ccs //raiseerror exec } if
 
+    (input.encoding) //code49.after exec
+
+    (matrix.layout) //code49.before exec
+
     %
     % Derive the bits for each row
     %
@@ -1252,6 +1261,8 @@ dup [ exch 16 exch 1 32 getinterval aload pop ] /code49.weighty exch readonly de
         rowheight
         sepheight
     ] def
+
+    (matrix.layout) //code49.after exec
 
     %
     % Report the choices in the form of the options that select them

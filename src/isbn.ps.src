@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /ean13 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/isbn [/before /after] //setuphooks exec
 
 /isbn.aliases <<
     (isbntext)            /text2
@@ -69,6 +72,8 @@ begin
 
     41 dict begin
     {
+
+    (encode) //isbn.before exec
 
     /dontdraw false def
     /includetext false def  % Enable/disable ISBN text
@@ -347,6 +352,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //isbn.after exec
 
     _render //renlinear if
 

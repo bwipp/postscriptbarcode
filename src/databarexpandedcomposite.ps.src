@@ -41,7 +41,7 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
@@ -49,11 +49,17 @@ dup /databarexpanded dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-cc dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/databarexpandedcomposite [/before /after] //setuphooks exec
+
 /databarexpandedcomposite {
 
     50 dict begin
     {
+
+    (encode) //databarexpandedcomposite.before exec
 
     /dontdraw false def
     /parse false def
@@ -249,6 +255,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //databarexpandedcomposite.after exec
 
     _render //renmatrix if
 

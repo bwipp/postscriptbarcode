@@ -43,12 +43,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code39 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/vin [/before /after] //setuphooks exec
 
 /vin.length 17 def
 /vin.checkpos 8 def
@@ -59,6 +62,8 @@ begin
 
     16 dict begin
     {
+
+    (encode) //vin.before exec
 
     /dontdraw false def
 
@@ -116,6 +121,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //vin.after exec
 
     _render //renlinear if
 

@@ -36,12 +36,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-4 dict
+7 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /setanycolor dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/renmaximatrix [/before /after] //setuphooks exec
+
 %
 % Finder pattern ring transitions R1 to R6 (Table 8) and the nominal module
 % pitch W, in hundredths of a millimetre so that pixel quantities derived
@@ -142,6 +146,8 @@ begin
     256 dict begin
     {
 
+    (input.processoptions) //renmaximatrix.before exec
+
     %
     % Default options
     %
@@ -187,6 +193,8 @@ begin
     griddpi 0 ne { /gridfit true def } if
     inkspread null eq { /inkspread 0.15 def } if
 
+    (input.processoptions) //renmaximatrix.after exec
+
     %
     % Validate options
     %
@@ -213,6 +221,8 @@ begin
     } if
     /inkspread inkspread //renmaximatrix.wnom 100 div 72 mul 25.4 div mul modpt div  % Fraction of the module, at most one
     dup -1 lt { pop -1 } if dup 1 gt { pop 1 } if def
+
+    (render.geometry) //renmaximatrix.before exec
 
     %
     % Module geometry (Table 7) in current units, later whole pixels under gridfit
@@ -288,6 +298,8 @@ begin
     /pixx 30 X mul def
     /pixy 32 Y mul V add def
 
+    (render.geometry) //renmaximatrix.after exec
+
     %
     % Display the border and background, in modules
     %
@@ -296,6 +308,8 @@ begin
     30 pixy X div /renderborder //render exec
     not { grestore grestore //raiseerror exec } if
     grestore
+
+    (render.modules) //renmaximatrix.before exec
 
     barcolor (unset) ne { barcolor //setanycolor exec not { grestore //raiseerror exec } if } if
 
@@ -429,6 +443,8 @@ begin
         } for
 
     } ifelse
+
+    (render.modules) //renmaximatrix.after exec
 
     %
     % Display text{1-9}, in modules

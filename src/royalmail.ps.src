@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/royalmail [/before /after] //setuphooks exec
 
 /royalmail.barchars (ZUVWXY501234B6789AHCDEFGNIJKLMTOPQRS) readonly def
 
@@ -91,6 +94,8 @@ begin
 
     37 dict begin
     {
+
+    (encode) //royalmail.before exec
 
     /dontdraw false def
     /includetext false def          % Enable/disable text
@@ -239,6 +244,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //royalmail.after exec
 
     _render //renlinear if
 

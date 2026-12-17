@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-33 dict
+36 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code16k [/before /after] //setuphooks exec
 
 /code16k.swa  -1 def  /code16k.swb  -2 def  /code16k.swc  -3 def
 /code16k.sa1  -4 def  /code16k.sb1  -5 def  /code16k.sc1  -6 def
@@ -247,6 +250,8 @@ begin
         dontdraw /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledontdraw known} {pop false} ifelse and
         /uk.co.terryburton.bwipp._dontdraw dup where {exch get} {pop false} ifelse or not
     def
+
+    (input.encoding) //code16k.before exec
 
     %
     % Apply AST spec overrides and resolve physical specification
@@ -906,6 +911,10 @@ begin
         /stopencs //code16k.stopencseven def
     } ifelse
 
+    (input.encoding) //code16k.after exec
+
+    (matrix.layout) //code16k.before exec
+
     %
     % Derive the bits for each row
     %
@@ -968,6 +977,8 @@ begin
     % Bottom separator
     pixs pos allone putinterval
     rowheights ri sepheight put
+
+    (matrix.layout) //code16k.after exec
 
     %
     % Report the choices in the form of the options that select them

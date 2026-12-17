@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/msi [/before /after] //setuphooks exec
 
 /msi.encs [
     (12121212) (12121221) (12122112) (12122121) (12211212)
@@ -79,6 +82,8 @@ begin
 
     16 dict begin
     {
+
+    (encode) //msi.before exec
 
     /dontdraw false def
     /includecheck false def  % Enable/disable checkdigit
@@ -284,6 +289,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //msi.after exec
 
     _render //renlinear if
 

@@ -41,16 +41,22 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-4 dict
+7 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /qrcode dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/rectangularmicroqrcode [/before /after] //setuphooks exec
+
 /rectangularmicroqrcode {
 
     6 dict begin
     {
+
+    (encode) //rectangularmicroqrcode.before exec
 
     /dontdraw false def
 
@@ -73,6 +79,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //rectangularmicroqrcode.after exec
 
     _render //renmatrix if
 

@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/channelcode [/before /after] //setuphooks exec
 
 %
 % Accelerate generation of bar patterns
@@ -275,6 +278,8 @@ begin
     %
     /finder shortfinder { //channelcode.shortfinder } { //channelcode.longfinder } ifelse def
 
+    (input.encoding) //channelcode.before exec
+
     %
     % Encode the main data
     %
@@ -292,6 +297,8 @@ begin
         } for
         23 mod 3 encode /check exch def
     } if
+
+    (input.encoding) //channelcode.after exec
 
     %
     % Construct the symbol

@@ -43,13 +43,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmaximatrix dup /uk.co.terryburton.bwipp findresource put
 dup /maxicode dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/upsmaxicode [/before /after] //setuphooks exec
 
 /upsmaxicode.header <5b293e1e30311d> readonly def    % [)>{RS}01{GS}, then the two digit format version
 /upsmaxicode.trailer <1e04> readonly def             % {RS}{EOT}
@@ -64,6 +67,8 @@ begin
 
     40 dict begin
     {
+
+    (encode) //upsmaxicode.before exec
 
     /dontdraw false def
     /parse false def
@@ -189,6 +194,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //upsmaxicode.after exec
 
     _render //renmaximatrix if
 

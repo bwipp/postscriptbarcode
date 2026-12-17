@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/databarlimited [/before /after] //setuphooks exec
 
 /databarlimited.linkval [ 2 0 1 5 1 3 3 5 3 1 0 9 6 ] readonly def
 
@@ -159,6 +162,8 @@ begin
     %
     /databarlimited ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
+
+    (input.encoding) //databarlimited.before exec
 
     %
     % Calculate checksum and add to end of barcode
@@ -357,6 +362,8 @@ begin
     ] def
 
     /resolve_height //render exec dup -1 eq { pop 10.0 72 div } if /height exch def
+
+    (input.encoding) //databarlimited.after exec
 
     <<
     /ren /renlinear

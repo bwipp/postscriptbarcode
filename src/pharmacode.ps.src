@@ -41,16 +41,22 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/pharmacode [/before /after] //setuphooks exec
+
 /pharmacode {
 
     26 dict begin                 % Confine variables to local scope
     {
+
+    (encode) //pharmacode.before exec
 
     /dontdraw false def
     /height -1.0 def
@@ -148,6 +154,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //pharmacode.after exec
 
     _render //renlinear if
 

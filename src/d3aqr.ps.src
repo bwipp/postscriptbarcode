@@ -46,13 +46,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-6 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /qrcode dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/d3aqr [/before /after] //setuphooks exec
 
 %
 % Positions of the four 0.5X dash tips (two per arm)
@@ -144,6 +147,8 @@ begin
     dup (xmin) undef
     dup (xmax) undef
     barcode exch //qrcode exec /args exch def
+
+    (matrix.layout) //d3aqr.before exec
 
     %
     % Extract metrics of host symbol
@@ -244,6 +249,8 @@ begin
         xor
     } for
     1 eq { 33 2 paintmod } if  % parity p1
+
+    (matrix.layout) //d3aqr.after exec
 
     %
     % Build the intermediate dictionary.

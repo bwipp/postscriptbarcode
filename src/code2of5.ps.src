@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/code2of5 [/before /after] //setuphooks exec
 
 /code2of5.versions <<
     /industrial [
@@ -79,6 +82,8 @@ begin
 
     39 dict begin
     {
+
+    (encode) //code2of5.before exec
 
     /dontdraw false def
     /includecheck false def
@@ -222,6 +227,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //code2of5.after exec
 
     _render //renlinear if
 

@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/auspost [/before /after] //setuphooks exec
 
 /auspost.encs [
     (000) (001) (002) (010) (011) (012) (020) (021)
@@ -140,6 +143,8 @@ begin
 
     37 dict begin
     {
+
+    (encode) //auspost.before exec
 
     /dontdraw false def
     /includetext false def
@@ -359,6 +364,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //auspost.after exec
 
     _render //renlinear if
 

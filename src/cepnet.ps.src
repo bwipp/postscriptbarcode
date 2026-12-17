@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/cepnet [/before /after] //setuphooks exec
 
 /cepnet.barchars (0123456789) readonly def
 
@@ -60,6 +63,8 @@ begin
 
     32 dict begin
     {
+
+    (encode) //cepnet.before exec
 
     /dontdraw false def
     /includetext false def
@@ -214,6 +219,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //cepnet.after exec
 
     _render //renlinear if
 

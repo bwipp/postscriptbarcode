@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /rsecbinary dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/postbar [/before /after] //setuphooks exec
 
 %
 % Bars Full (H), Ascender (A), Descender (D) and Tracker (T), each a pair of
@@ -178,6 +181,8 @@ begin
     /postbar ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
 
+    (input.encoding) //postbar.before exec
+
     %
     % The DCI and fields as bars, with the machine ID of C10 after the
     % parity
@@ -287,6 +292,8 @@ begin
             bbs i lower put bhs i trackh put
         } ifelse } ifelse } ifelse
     } for
+
+    (input.encoding) //postbar.after exec
 
     <<
     /ren /renlinear

@@ -41,12 +41,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/japanpost [/before /after] //setuphooks exec
 
 /japanpost.encs [
     (300) (330) (312) (132) (321) (303) (123) (231) (213) (033) (030)  % 0-9 and "-"
@@ -60,6 +63,8 @@ begin
 
     38 dict begin
     {
+
+    (encode) //japanpost.before exec
 
     /dontdraw false def
     /includetext false def          % Enable/disable text
@@ -235,6 +240,8 @@ begin
     /modunit modunit
     /opt options
     >>
+
+    (encode) //japanpost.after exec
 
     _render //renlinear if
 

@@ -40,7 +40,7 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-20 dict
+23 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
@@ -48,7 +48,10 @@ dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /pdf417 dup /uk.co.terryburton.bwipp findresource put
 dup /micropdf417 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/gs1-cc [/before /after] //setuphooks exec
 
 /gs1-cc.lintypecccolumns <<
     /ean13                  4
@@ -259,6 +262,8 @@ begin
     /fncs exch def
     /vals exch def
     /ais exch def
+
+    (input.encoding) //gs1-cc.before exec
 
     %
     % Method selection
@@ -699,6 +704,10 @@ begin
         pad aload pop
     ] def
 
+    (input.encoding) //gs1-cc.after exec
+
+    (codewords.convert) //gs1-cc.before exec
+
     ccversion (a) eq {
         /cws [ 28 {0} repeat ] def
         /b 0 def /c 0 def
@@ -769,6 +778,8 @@ begin
         /uk.co.terryburton.bwipp._dontdraw true def
         barcode options //pdf417 exec /args exch def
     } if
+
+    (codewords.convert) //gs1-cc.after exec
 
     %
     % Report the choices in the form of the options that select them

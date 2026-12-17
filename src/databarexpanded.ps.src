@@ -41,14 +41,17 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/databarexpanded [/before /after] //setuphooks exec
 
 /databarexpanded.tab174 [
     347   0     12 5   7 2  87  4
@@ -248,6 +251,8 @@ begin
             true exch { dup 48 lt exch 57 gt or { pop false } if } forall
         } ifelse
     } def
+
+    (input.encoding) //databarexpanded.before exec
 
     %
     % Method selection
@@ -677,9 +682,13 @@ begin
         pad aload pop
     ] def
 
+    (input.encoding) //databarexpanded.after exec
+
     options /debugbits known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
     and { /bwipp.debugbits binval //raiseerror exec } if
+
+    (codewords.widths) //databarexpanded.before exec
 
     /datalen binval length 12 idiv def
     datalen 21 gt {  % With the check character, at most 22 symbol characters
@@ -854,7 +863,11 @@ begin
         counttomark array astore rows exch r exch put pop
     } for
 
+    (codewords.widths) //databarexpanded.after exec
+
     format (expandedstacked) ne {  % Linear
+
+        (bars.layout) //databarexpanded.before exec
 
         /sbs [
             0 1 1                                     % 0-width placeholder + left guard (space + bar)
@@ -865,6 +878,8 @@ begin
             } for
             1 1                                       % right guard (bar + space)
         ] def
+
+        (bars.layout) //databarexpanded.after exec
 
         /resolve_height //render exec dup -1 eq { pop 34.0 72 div } if /height exch def
 
@@ -889,6 +904,8 @@ begin
         _render //renlinear if
 
     } {  % expandedstacked
+
+        (matrix.layout) //databarexpanded.before exec
 
         /seps numrows array def
         0 1 numrows 1 sub {
@@ -995,6 +1012,8 @@ begin
             } for
         ] def
         /pixy 0 rowheights {add} forall def
+
+        (matrix.layout) //databarexpanded.after exec
 
         <<
         /ren /renmatrix

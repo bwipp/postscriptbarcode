@@ -43,13 +43,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code128 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/upus10 [/before /after] //setuphooks exec
 
 /upus10.weights [ 8 6 4 2 3 5 9 7 ] readonly def
 /upus10.reserved (JKSTW) readonly def                 % Service indicators reserved for ISO/IEC 15418 data identifiers
@@ -58,6 +61,8 @@ begin
 
     32 dict begin
     {
+
+    (encode) //upus10.before exec
 
     /dontdraw false def
     /includetext false def
@@ -172,6 +177,8 @@ begin
     args (text1xalign) (center) put
     args (opt) options put
     args
+
+    (encode) //upus10.after exec
 
     _render //renlinear if
 

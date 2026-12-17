@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /ean13 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/ismn [/before /after] //setuphooks exec
 
 /ismn.aliases <<
     (ismntext)            /text2
@@ -69,6 +72,8 @@ begin
 
     42 dict begin
     {
+
+    (encode) //ismn.before exec
 
     /dontdraw false def
     /includetext false def
@@ -322,6 +327,8 @@ begin
 
     args (opt) options put
     args
+
+    (encode) //ismn.after exec
 
     _render //renlinear if
 

@@ -36,10 +36,13 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/gs1process [/before /after] //setuphooks exec
 
 /gs1process.primes [ 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 ] readonly def
 
@@ -2359,6 +2362,8 @@ begin
 
     //gs1process.latevars /init get exec
 
+    (input.parse) //gs1process.before exec
+
     % Extract AIs and vals from provided GS1 data in the indicated format
 
     /ai eq /bracketed exch def
@@ -2628,6 +2633,8 @@ begin
             } ifelse
         } forall
     ] def
+
+    (input.parse) //gs1process.after exec
 
     % Linter routines for validating AI components
     /lintnumeric {
@@ -3279,6 +3286,8 @@ begin
         packagetype exch known not { pop /bwipp.GS1unknownPackageType (Unknown package type) false exit } if
     } def
 
+    (input.lint) //gs1process.before exec
+
     dontlint not {
 
         % Validate AI contents
@@ -3438,6 +3447,8 @@ begin
         } for
 
     } if  % dontlint
+
+    (input.lint) //gs1process.after exec
 
     ais vals fncs
 

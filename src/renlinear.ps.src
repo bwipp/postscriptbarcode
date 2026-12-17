@@ -36,17 +36,22 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /setanycolor dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/renlinear [/before /after] //setuphooks exec
 
 /renlinear {
 
     256 dict begin
     {
+
+    (input.processoptions) //renlinear.before exec
 
     %
     % Default options
@@ -120,6 +125,10 @@ begin
         } if
     } if
 
+    (input.processoptions) //renlinear.after exec
+
+    (input.validate) //renlinear.before exec
+
     %
     % Validate input
     %
@@ -144,6 +153,10 @@ begin
         { pop /bwipp.renlinearBadBarHeightArrays (The bar height and baseline arrays must be at least as long as the number of bars) //raiseerror exec } if
         pop
     } if
+
+    (input.validate) //renlinear.after exec
+
+    (render.bars.prep) //renlinear.before exec
 
     %
     % Create bar elements and put them into the bars array
@@ -173,6 +186,8 @@ begin
         } { pop } ifelse
     } for
     /pixx exch def
+
+    (render.bars.prep) //renlinear.after exec
 
     options /debugbars known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
@@ -217,6 +232,8 @@ begin
     pixx pixy /renderborder //render exec
     not { grestore //raiseerror exec } if
 
+    (render.bars) //renlinear.before exec
+
     %
     % Display the bars for elements in the bars array
     %
@@ -238,6 +255,8 @@ begin
     } forall
     fill
     grestore
+
+    (render.bars) //renlinear.after exec
 
     %
     % Display text{1-9}

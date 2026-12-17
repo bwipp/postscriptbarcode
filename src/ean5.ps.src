@@ -40,12 +40,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/ean5 [/before /after] //setuphooks exec
 
 /ean5.encs [
     (3211) (2221) (2122) (1411) (1132)
@@ -64,6 +67,8 @@ begin
 
     37 dict begin
     {
+
+    (encode) //ean5.before exec
 
     /dontdraw false def
     /includetext false def
@@ -194,6 +199,8 @@ begin
     /borderright 5.0
     /bordertop 10.0
     >>
+
+    (encode) //ean5.after exec
 
     _render //renlinear if
 

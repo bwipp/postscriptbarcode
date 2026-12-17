@@ -41,17 +41,23 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-5 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code128 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/sscc18 [/before /after] //setuphooks exec
+
 /sscc18 {
 
     32 dict begin
     {
+
+    (encode) //sscc18.before exec
 
     /dontdraw false def
     /includetext false def    % Enable/disable text
@@ -177,6 +183,8 @@ begin
     args (text1xalign) (center) put
     args (opt) options put
     args
+
+    (encode) //sscc18.after exec
 
     _render //renlinear if
 

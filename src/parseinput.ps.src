@@ -36,9 +36,12 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-4 dict
+7 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/parseinput [/before /after] //setuphooks exec
 
 /parseinput.latevars dup 1 dict def load /init {
 
@@ -99,6 +102,8 @@ begin
     } { pop pop false } ifelse def fncvals exch undef
 
     //parseinput.latevars /init get exec
+
+    (input.parse) //parseinput.before exec
 
     /msg barcode length array def
     /j 0 def
@@ -258,6 +263,8 @@ begin
         j string
         0 1 j 1 sub { 1 index exch dup msg exch get put } for
     } ifelse
+
+    (input.parse) //parseinput.after exec
 
     } stopped {end stop} if
     end

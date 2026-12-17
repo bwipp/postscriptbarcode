@@ -41,13 +41,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-17 dict
+20 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/databaromni [/before /after] //setuphooks exec
 
 /databaromni.tab164 [
     160   0     12 4   8 1  161   1
@@ -142,6 +145,8 @@ begin
     %
     /databaromni ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
+
+    (input.encoding) //databaromni.before exec
 
     %
     % Calculate checksum and add to end of barcode
@@ -370,6 +375,8 @@ begin
         /i exch def
         checkrt i checkrtrev 4 i sub get put
     } for
+
+    (input.encoding) //databaromni.after exec
 
     %
     % Stacked format

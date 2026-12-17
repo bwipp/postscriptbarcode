@@ -55,12 +55,15 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-53 dict
+56 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /setanycolor dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 dup /fifocache dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/render [/before /after] //setuphooks exec
 
 % Text position lookup table
 /render.positions <<
@@ -480,6 +483,8 @@ begin
     /pixy exch def
     /pixx exch def
 
+    (render.text) //render.before exec
+
     /ok true def
     1 1 9 {
         /textgrp exch def
@@ -493,6 +498,9 @@ begin
             not { /ok false def exit } if
         } if
     } for
+
+    (render.text) //render.after exec
+
     ok
 
     end

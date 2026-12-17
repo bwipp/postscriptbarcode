@@ -41,14 +41,17 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-18 dict
+21 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/posicode [/before /after] //setuphooks exec
 
 %
 % Special function characters
@@ -219,6 +222,8 @@ begin
 
     82 dict begin
     {
+
+    (encode) //posicode.before exec
 
     /dontdraw false def
     /includetext false def    % Enable/disable text
@@ -630,6 +635,8 @@ begin
         /opt options
         >>
 
+        (encode) //posicode.after exec
+
         _render //renlinear if
 
     } {
@@ -695,6 +702,8 @@ begin
         /modunit modunit
         /opt options
         >>
+
+        (encode) //posicode.after exec
 
         _render //renmatrix if
 

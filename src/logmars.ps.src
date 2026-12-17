@@ -43,13 +43,16 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code39 dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/logmars [/before /after] //setuphooks exec
 
 /logmars.maxchars 30 def                              % Data and check characters (MIL-STD-1189B 5.2.7)
 
@@ -69,6 +72,8 @@ begin
 
     32 dict begin
     {
+
+    (encode) //logmars.before exec
 
     /dontdraw false def
     /includecheck false def
@@ -142,6 +147,8 @@ begin
     args (borderright) 34.0 put
     args (opt) options put
     args
+
+    (encode) //logmars.after exec
 
     _render //renlinear if
 
