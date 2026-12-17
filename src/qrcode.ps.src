@@ -560,6 +560,11 @@ def
 >> readonly def
 
 %
+% Five light lines that precede a symbol for mask evaluation, having words h x d o n t
+%
+/qrcode.evalpad [ 5 { 0 0 0 0 -1 0 } repeat ] readonly def
+
+%
 % BCH remainder after division in GF(2)
 %
 /qrcode.bchrem {  % gen shift data
@@ -1834,165 +1839,272 @@ def
     (matrix.masking) //qrcode.before exec
 
     %
-    % Evaluate runlength encoded rows or columns in full symbols
-    %
-    /evalfulln1n3 {
-        /scrle exch def
-        % Detect runs of 5 or more like modules
-        /scr1 0 scrle { dup 5 ge {add 2 sub dup} if pop } forall def
-        % Detect 1:1:3:1:1 ratio next to 4 modules of whitespace
-        /scr3 0 def
-        3 2 scrle length 3 sub {  % Scan odd (dark) runs within bounds
-            /j exch def
-            scrle j get 3 mod 0 eq {  % Multiple of 3 black modules
-                /fact scrle j get 3 idiv def
-                scrle j 2 sub 5 getinterval {fact eq} forall and exch pop and and {
-                    j 3 eq j 4 add scrle length ge or {  % At either extent of run
-                        /scr3 scr3 40 add def
-                    } {  % Bounded by dark modules
-                        scrle j 3 sub get 4 ge scrle j 3 add get 4 ge or {
-                            /scr3 scr3 40 add def
-                        } if
-                    } ifelse
-                } if
-            } if
-        } for
-        scr1 scr3
-    } def
-
-    %
     % Evaluation algorithm for full symbols
     %
-    % Reads bestscore from enclosing scope for early termination
+    % A masked symbol is the symbol with one of the eight masks applied. The
+    % masked symbols are scored in one traversal.
     %
-    /evalfull {
-        /sym exch def
+    % Layers. A layer is an integer for one module position in which each bit
+    % is that module of one of the masked symbols, set when dark. A bitwise
+    % operation on layers therefore acts on all of the masked symbols.
+    %
+    % Lanes. The symbol is scanned along its columns and then along its rows,
+    % three adjacent columns or rows at a time. The three layers at each step
+    % are packed into a word, a byte for each, so that each of its 24 bits is a
+    % lane: one column or row of one masked symbol. A line is the word for one
+    % step along the lanes.
+    %
+    % Runs. The rules score runs of like modules along a lane. Run lengths are
+    % not measured. Each line instead derives words that give, for every lane,
+    % how its module relates to those of the lines before. These six words are
+    % left on the stack for each line, so that the words of the line k before
+    % are found 6k entries further down with index. For line p:
+    %
+    %   h  Modules that differ from the adjacent column, for scoring blocks
+    %   x  The modules
+    %   d  Modules that differ from line p-1
+    %   o  d(p) or d(p-1)
+    %   n  o(p) or o(p-2), so clear when the last five modules are alike
+    %   t  d(p) and d(p-1) and d(p-2), so set when the last four alternate
+    %
+    % Scores. A rule gives a word with a bit set for each lane that it scores
+    % at this line. The score is added to the tally for each byte of the word,
+    % not to a total for each mask. After the scan, the score of a mask is the
+    % sum of the tallies for the byte values that have its bit set.
+    %
+    % Finder patterns. A 1:1:3:1:1 pattern scores only when four light modules
+    % follow or precede it, which depends on lines yet to come. Each pattern
+    % is kept by addhit and is scored by evalhits once the lanes are scanned.
+    %
+    /tally {  % word score -> -
+        exch 3 {
+            tallies 1 index 255 and 2 copy get 4 index add put    % score word
+            -8 bitshift
+        } repeat
+        pop pop
+    } def
 
-        /n1 0 def /n2 0 def /n3 0 def
-        /rle cols 1 add array def
-        /lastpairs cols array def
-        /thispairs cols array def
-        /colsadd1 cols 1 add def
-        /earlyexit false def
-        0 1 cols 1 sub {
-            /i exch def
+    /evalline {  % h x d -> h x d o n t
 
-            % Runlength encode (light, dark, light, ...) and evaluate each column
-            mark 0 0
-            i cols dup dup mul 1 sub {
-                sym exch get exch 1 index eq {exch 1 add exch} {1 exch} ifelse
+        dup 7 index or                              % o = d(p) or d(p-1)
+        dup 13 index or                             % n = o(p) or o(p-2)
+        2 index 9 index and 15 index and            % t = d(p) and d(p-1) and d(p-2)
+
+        % A run of 5 or more like modules scores its length less 2: one for
+        % each line at which n is clear and for the two lines that follow
+        1 index 8 index and 14 index and not        % n(p), n(p-1) or n(p-2) clear
+        lanes and 1 tally
+
+        % Light module that ends 1:1:3:1:1, which is 11100111 in d
+        dup 31 index and                            % t(p) and t(p-5)
+        21 index not and                            % o(p-3) clear
+        11 index and                                % x(p-1) dark
+        dup 0 ne { 1 addhit } { pop } ifelse
+
+        % Two light modules that end 6 or more dark, as in larger multiples of 1:1:3:1:1
+        3 index 14 index or 20 index or not         % d(p), n(p-2) and n(p-3) clear
+        10 index and                                % d(p-1)
+        17 index and                                % x(p-2) dark
+        dup 0 ne { 2 addhit } { pop } ifelse
+
+    } def
+
+    % Keep a pattern for evalhits, which must see the lines that follow
+    /addhit {  % word mult -> -
+        counttomark 2 sub 6 idiv 6 sub 3 array astore    % [ word mult line ]
+        hits numhits 3 -1 roll put
+        /numhits numhits 1 add def
+    } def
+
+    /evalhits {  % mark ... -> -
+
+        2 { 0 0 -1 evalline } repeat  % Lines beyond the symbol end its runs
+        counttomark array astore /lines exch def
+        pop
+
+        hits 0 numhits getinterval {
+            aload pop /endline exch def /mult exch def  % word
+            mult 1 eq {
+                scorehit
+            } {
+                /endline endline 1 sub def
+                {  % loop over the multiples that the dark run is long enough for
+
+                    /before endline mult 3 mul sub 1 sub def
+                    dup before lineat not and                                     % word lanes
+                    0 1 mult 1 sub {
+                        1 index 0 eq { pop exit } if
+                        before 1 index sub lineat not 3 -1 roll and exch          % Light before
+                        before mult sub 1 index sub lineat 3 -1 roll and exch     % Dark before
+                        endline 1 index add lineat not 3 -1 roll and exch         % Light after
+                        endline mult add add lineat and                           % Dark after
+                    } for
+                    before mult 2 mul sub lineat not and
+                    endline mult 2 mul add lineat not and
+
+                    dup 0 ne {
+                        endline exch
+                        /endline endline mult 2 mul add def
+                        scorehit
+                        /endline exch def
+                    } { pop } ifelse
+
+                    % Lanes whose dark run is long enough for the next multiple
+                    before lineat and before 1 sub lineat and before 2 sub lineat and
+                    dup 0 eq { pop exit } if
+                    /mult mult 1 add def
+
+                } loop
+            } ifelse
+        } forall
+
+    } def
+
+    % Modules of a line, with those beyond the symbol being light
+    /lineat {  % line -> x
+        dup 0 lt 1 index cols ge or { pop 0 } { 5 add 6 mul 1 add lines exch get } ifelse
+    } def
+
+    % Score a multiple of 1:1:3:1:1 ending before endline that is next to 4 light modules
+    /scorehit {  % word -> -
+        0 1 1 4 { endline mult 7 mul sub exch sub lineat or } for
+        0 0 1 3 { endline add lineat or } for
+        and not and lanes and 40 tally
+    } def
+
+    % Totals of the values tallied against bytes, folding the upper half onto the lower for each bit
+    /tallytotals {  % tallies -> [ total7 ... total0 ]
+        [ exch
+        7 -1 0 {
+            /half 1 3 -1 roll bitshift def
+            0 1 index half half getinterval {add} forall exch        % ... total tallies
+            0 1 half 1 sub {
+                2 copy half add get                                  % ... tallies i upper
+                2 index 2 index 2 copy get 4 -1 roll add put
+                pop
             } for
-            pop
-            rle 0 counttomark 2 sub getinterval astore
-            evalfulln1n3 n3 add /n3 exch def n1 add /n1 exch def
-            pop
+        } for
+        pop ]
+    } def
 
-            % Runlength encode (light, dark, light, ...) and evaluate each row
-            /symrow sym i cols mul cols getinterval def
-            mark 0 0
-            symrow {
-                exch 1 index eq {exch 1 add exch} {1 exch} ifelse
-            } forall
-            pop
-            rle 0 counttomark 2 sub getinterval astore
-            evalfulln1n3 n3 add /n3 exch def n1 add /n1 exch def
-            pop
+    /evalfull {
 
-            % Count and score same coloured blocks
-            /lastpairs thispairs /thispairs lastpairs def def
-            symrow 0 get 1 eq {0} {1} ifelse
-            symrow {exch 1 index add exch} forall
+        % The layers are preceded by a zero and followed by two rows of zeros
+        /layers cols 2 add cols mul 1 add array def
+        layers 0 0 put
+        layers 1 masklayers putinterval
+        cols cols mul 1 add 1 cols 2 add cols mul { layers exch 0 put } for
+
+        % Add the format information for each mask
+        0 1 formatmap length 1 sub {
+            /i exch def
+            0 7 -1 0 {
+                ecid 3 bitshift add fmtvalsfull exch get 14 i sub neg bitshift 1 and
+                exch 2 mul add
+            } for
+            formatmap i get { aload pop qmv 1 add layers exch 2 index put } forall
             pop
-            thispairs astore pop
-            i 0 gt {
-                mark
-                lastpairs aload pop thispairs aload pop
-                n2 cols { exch colsadd1 index add 3 and 0 eq {3 add} if } repeat
-                /n2 exch def
-                cleartomark
-            } if
-
-            % Early termination check
-            n1 n2 add n3 add bestscore ge { /earlyexit true def exit } if
-
         } for
 
-        earlyexit not {
-            % Score dark/light imbalance
-            /dark 0 sym {add} forall def
-            /n4 dark 100 mul cols dup mul div 50 sub abs 5 div cvi 10 mul def
-            n1 n2 add n3 add n4 add
-        } {
-            999999999
-        } ifelse
+        % Count dark modules
+        /tallies [ 256 {0} repeat ] def
+        layers { tallies exch 2 copy get 1 add put } forall
+        /darks tallies tallytotals def
+
+        /tallies [ 256 {0} repeat ] def
+        /hits cols 2 add 2 mul array def
+        0 3 cols 1 sub {
+            /lane exch def
+            /lanes 1 cols lane sub dup 3 gt {pop 3} if 8 mul bitshift 1 sub def
+
+            % Lanes are columns, with which blocks of like modules are also scored
+            /blocklanes lanes lane 0 eq {16#FFFF00 and} if def
+            /laneword {  % pos -> h x
+                layers exch 4 getinterval aload pop 8 bitshift or 8 bitshift or
+                dup 8 bitshift 3 -1 roll or 1 index xor exch
+            } def
+            /numhits 0 def
+            mark //qrcode.evalpad aload pop
+            lane laneword -1 evalline
+            lane cols add cols cols cols mul 1 sub {
+                laneword dup 7 index xor evalline
+                5 index 12 index or 4 index or not blocklanes and 3 tally
+            } for
+            evalhits
+
+            % Lanes are rows
+            /laneword {  % pos -> h x
+                0 exch
+                dup layers exch get exch cols add
+                dup layers exch get exch cols add
+                layers exch get 8 bitshift or 8 bitshift or
+            } def
+            /numhits 0 def
+            mark //qrcode.evalpad aload pop
+            lane cols mul 1 add laneword -1 evalline
+            lane cols mul 2 add 1 lane 1 add cols mul {
+                laneword dup 7 index xor evalline
+            } for
+            evalhits
+        } for
+        /scores tallies tallytotals def
+
+        % Select the first mask with the lowest score, adding that for dark/light imbalance
+        /bestscore 999999999 def
+        0 1 7 {
+            /m exch def
+            scores 7 m sub get
+            darks 7 m sub get 100 mul cols dup mul div 50 sub abs 5 div cvi 10 mul add
+            dup bestscore lt { /bestscore exch def /best m def } { pop } ifelse
+        } for
+
     } def
 
     %
     % Evaluation algorithm for micro symbols
     %
     /evalmicro {
-        /sym exch def
-        /dkrhs 0 def /dkbot 0 def
-        1 1 cols 1 sub {
-            /i exch def
-            /dkrhs dkrhs sym cols 1 sub i qmv get add def
-            /dkbot dkbot sym i cols 1 sub qmv get add def
+        /bestscore 999999999 def
+        0 1 nmasks 1 sub {
+            /m exch def
+            /mbneg maskbits m get neg def
+            /dkrhs 0 def /dkbot 0 def
+            1 1 cols 1 sub {
+                /i exch def
+                /dkrhs dkrhs masklayers cols 1 sub i qmv get mbneg bitshift 1 and add def
+                /dkbot dkbot masklayers i cols 1 sub qmv get mbneg bitshift 1 and add def
+            } for
+            dkrhs dkbot le {
+                dkrhs 16 mul dkbot add neg
+            } {
+                dkbot 16 mul dkrhs add neg
+            } ifelse
+            dup bestscore lt { /bestscore exch def /best m def } { pop } ifelse
         } for
-        dkrhs dkbot le {
-            dkrhs 16 mul dkbot add neg
-        } {
-            dkbot 16 mul dkrhs add neg
-        } ifelse
     } def
 
-    %
-    % Add the format information of a full symbol for the given mask
-    %
     format (full) eq {
         /ecid //qrcode.ecidfull eclval get def
     } if
-    /addfmtfull {  % sym maskval ->
-        ecid 3 bitshift add fmtvalsfull exch get /fmtval exch def
-        /fsym exch def
-        0 1 formatmap length 1 sub {
-            /i exch def
-            formatmap i get {
-                fsym exch aload pop qmv fmtval 14 i sub neg bitshift 1 and put
-            } forall
-        } for
-    } def
 
     %
-    % Extract each masked symbol from the required set and evaluate them to
-    % find the most suitable, with the format information in place since
-    % the evaluation is of the complete symbol
+    % Select the most suitable of the masks, if there is a choice
     %
-    /bestscore 999999999 def
-    0 1 nmasks 1 sub {
-        /m exch def
-        (matrix.masking.apply) //qrcode.before exec
-        /mbneg maskbits m get neg def
-        /masksym rows cols mul array def
-        0 1 rows cols mul 1 sub {
-            masksym exch dup masklayers exch get mbneg bitshift 1 and put
-        } for
-        (matrix.masking.apply) //qrcode.after exec
-        nmasks 1 ne {  % Not rMQR nor user-specified mask
-            (matrix.masking.eval) //qrcode.before exec
-            format (full) eq {masksym m addfmtfull} if
-            /score masksym format (full) eq {evalfull} {evalmicro} ifelse def
-            (matrix.masking.eval) //qrcode.after exec
-            score bestscore lt {
-                /bestsym masksym def
-                /bestmaskval m def
-                /bestscore score def
-            } if
-        } {
-            /bestsym masksym def
-            % Note: bestmaskval never set for rMQR, but is not required
-        } ifelse
-    } for
-    /pixs bestsym def
+    /best 0 def
+    nmasks 1 ne {  % Not rMQR nor user-specified mask
+        (matrix.masking.eval) //qrcode.before exec
+        format (full) eq {evalfull} {evalmicro} ifelse
+        /bestmaskval best def
+        (matrix.masking.eval) //qrcode.after exec
+    } if
+
+    %
+    % Extract the masked symbol
+    %
+    (matrix.masking.apply) //qrcode.before exec
+    /mbneg maskbits best get neg def
+    /pixs [ masklayers { mbneg bitshift 1 and } forall ] def
+    (matrix.masking.apply) //qrcode.after exec
 
     (matrix.masking) //qrcode.after exec
 
@@ -2005,7 +2117,13 @@ def
     % Add the format information
     %
     format (full) eq {
-        pixs bestmaskval addfmtfull
+        /fmtval fmtvalsfull ecid 3 bitshift bestmaskval add get def
+        0 1 formatmap length 1 sub {
+            /i exch def
+            formatmap i get {
+                pixs exch aload pop qmv fmtval 14 i sub neg bitshift 1 and put
+            } forall
+        } for
     } if
     format (micro) eq {
         /symid //qrcode.ecidmicrosym cols 11 sub 2 idiv get eclval get def

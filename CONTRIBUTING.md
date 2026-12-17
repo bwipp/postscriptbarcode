@@ -995,6 +995,7 @@ from the clone passed to gs1-cc.
 **Hot scan techniques**
 
 - Fuse related per-position outputs into one traversal, testing the shared per-position predicate once (build the mask layers together, testing data-vs-function module membership once per module; see `hanxin`, `qrcode`).
+- Score every candidate in one traversal when their modules are the bits of one integer, packing adjacent modules into a word and replacing run lengths with bitwise operations on successive words; tally the result against its bytes and total the candidates at the end (see the mask evaluation of `qrcode`).
 - Skip a transform whose result is a known no-op rather than computing it (the identity mask yields an all-zero layer, so evaluate the unmasked symbol directly; see `hanxin`).
 - Classify positions in a hot scan by indexing a static string with a small per-position code, spilling to variables only on the rare matching branch (stem-corner detection in the region trace; see `renmatrix`).
 - Hoist a traversal whose result is candidate-invariant out of the per-candidate loop (the codeword placement walk visits vacant positions in a mask-independent order, so resolve the position sequence once and share it between masks; see `dotcode`).
@@ -1427,8 +1428,9 @@ create a hooks entries named like `qrcode.before`.
 ### Profiling Results
 
 Performance enhancements are welcome, but significant gains are hard won.
-Large 2D symbols have different bottlenecks: QR Code, Han Xin and DotCode are
-mask evaluation bound; Data Matrix is RSEC bound (mitigated by FIFO caches).
+Large 2D symbols have different bottlenecks: Han Xin and DotCode are mask
+evaluation bound; QR Code divides between input encoding, mask evaluation, data
+placement and RSEC; Data Matrix is RSEC bound (mitigated by FIFO caches).
 Aztec splits roughly evenly between input encoding and RSEC. PDF417 and
 MicroPDF417 are fast enough that no single phase dominates. See encoder
 source for attempted optimizations.
