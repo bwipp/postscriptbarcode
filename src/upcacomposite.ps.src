@@ -41,7 +41,7 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+11 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
@@ -49,10 +49,14 @@ dup /upca dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-cc dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/upcacomposite [/before /after] //setuphooks exec
+
 /upcacomposite {
 
-    69 dict begin
+    70 dict begin
     {
 
     /dontdraw false def
@@ -168,6 +172,8 @@ begin
         /pixx ccpixx def
     } ifelse
 
+    (matrix.layout) //upcacomposite.before exec
+
     /ccrows ccrowheights length def
 
     % Pre-compute bbs and bbs+bhs in row units to avoid repeated calculation
@@ -190,29 +196,42 @@ begin
     } for
     0 1 mainbars 1 sub { bhsrow exch linheight put } for
 
+    % Going down the rows, the pattern may change only beneath the base of a bar and at the top of one
+    /changes linheight lindescent sub string def
+    0 1 nbars 1 sub {
+        bbsrow 1 index get ceiling cvi 1 sub  bhsrow 3 -1 roll get floor cvi
+        2 {
+            lindescent sub dup 0 ge 1 index changes length lt and { changes exch 1 put } { pop } ifelse
+        } repeat
+    } for
+
     % Rasterize linear rows, deduplicating identical adjacent rows using a string buffer
     /rowbuf pixx string def
     /prevrow () def  /linrowheights 72 array def  /lri 0 def
     /linpixs [
         linheight 1 sub -1 lindescent {
             /y exch def
-            /p 0 def
-            linpad { rowbuf p 3 -1 roll put /p p 1 add def } forall
-            rowbuf p 0 put  /p p 1 add def
-            0 1 sbs length 1 sub {
-                /i exch def
-                i 2 mod 0 eq {
-                    bbsrow i 2 idiv get y gt bhsrow i 2 idiv get y lt or { 0 } { 1 } ifelse
-                } { 0 } ifelse
-                sbs i get cvi { rowbuf p 2 index put /p p 1 add def } repeat pop
-            } for
-            diff 0 lt { rowbuf p 0 put /p p 1 add def } if
-            rowbuf prevrow eq {
-                linrowheights lri 1 sub 2 copy get 1 add put  % Bump multiplier
+            changes y lindescent sub get 0 ne prevrow length 0 eq or {
+                /p 0 def
+                linpad { rowbuf p 3 -1 roll put /p p 1 add def } forall
+                rowbuf p 0 put  /p p 1 add def
+                0 1 sbs length 1 sub {
+                    /i exch def
+                    i 2 mod 0 eq {
+                        bbsrow i 2 idiv get y gt bhsrow i 2 idiv get y lt or { 0 } { 1 } ifelse
+                    } { 0 } ifelse
+                    sbs i get cvi { rowbuf p 2 index put /p p 1 add def } repeat pop
+                } for
+                diff 0 lt { rowbuf p 0 put /p p 1 add def } if
+                rowbuf prevrow eq {
+                    linrowheights lri 1 sub 2 copy get 1 add put  % Bump multiplier
+                } {
+                    prevrow length 0 gt { prevrow {} forall } if  % Commit previous batch
+                    /prevrow rowbuf pixx string copy def
+                    linrowheights lri 1 put  /lri lri 1 add def
+                } ifelse
             } {
-                prevrow length 0 gt { prevrow {} forall } if  % Commit previous batch
-                /prevrow rowbuf pixx string copy def
-                linrowheights lri 1 put  /lri lri 1 add def
+                linrowheights lri 1 sub 2 copy get 1 add put
             } ifelse
         } for
         prevrow {} forall  % Commit final batch
@@ -231,6 +250,8 @@ begin
     ] def
     /rowheights [ ccrowheights aload pop 2 2 2 linrowheights aload pop ] def
     /pixy 0 rowheights {add} forall def
+
+    (matrix.layout) //upcacomposite.after exec
 
     /borderleft
         linsym /borderleft 2 copy known { get } { pop pop 10 } ifelse linpad length 1 add sub
