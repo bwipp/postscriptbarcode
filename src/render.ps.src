@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN RESOURCE render--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor--
+% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache--
 % --AST gs1.sst1: GS1 SST 1: Trade items scanned in general retail POS and not general distribution
 % --AST gs1.sst1.ai8200: GS1 SST 1 addendum 1: 2D barcodes carrying AI (8200) on general retail trade items
 % --AST gs1.sst1.dl: GS1 SST 1 addendum 2: 2D barcodes, including GS1 Digital Link URIs, on retail trade items scanned at POS
@@ -55,10 +55,11 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-48 dict
+53 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /setanycolor dup /uk.co.terryburton.bwipp findresource put
+dup /fifocache dup /uk.co.terryburton.bwipp findresource put
 begin
 
 % Text position lookup table
@@ -206,6 +207,75 @@ begin
 } bind def
 
 %
+%  Advance width and bounding box of the zero of the current font, in
+%  thousandths of its size
+%
+%  The CTM is cancelled so that the measurements are those of the font alone,
+%  whatever the scale, position and rotation of the symbol.
+%
+/render.measurezero {  % size => [ wx llx lly urx ury ]
+
+    currentglobal false setglobal            % Fonts may be local, so the outline is derived in local VM
+    mark 3 -1 roll                           % vmmode mark size
+    gsave
+    {
+        matrix currentmatrix matrix invertmatrix concat
+        1000 exch div dup dup scale          % The zero is a thousand device units to the size of the font
+        newpath 0 0 moveto (0) false charpath
+        currentpoint pop                     % The advance, without rasterising the zero at this scale
+        pathbbox
+        5 { 5 index mul round 5 1 roll } repeat
+        6 -1 roll pop
+    } stopped { grestore cleartomark setglobal stop } if
+    grestore
+    true setglobal 5 array astore readonly   % In global VM, for the cache
+    3 1 roll pop setglobal
+
+} bind def
+
+%
+% FIFO cache for the measurements of the zero of each font
+%
+% Deriving the outline of a glyph is expensive. Fonts are known by name, so a
+% name that comes to denote another font keeps the earlier measurements.
+%
+/render.zerocachemax 16 def    % Override with global_ctx.render.zerocachemax
+/render.zerocachelimit 16 def  % Override with global_ctx.render.zerocachelimit
+/uk.co.terryburton.bwipp.global_ctx dup where {
+    exch get
+    dup /render.zerocachemax 2 copy known {get /render.zerocachemax exch def} {pop pop} ifelse
+    /render.zerocachelimit 2 copy known {get /render.zerocachelimit exch def} {pop pop} ifelse
+} {pop} ifelse
+
+/render.zerocache render.zerocachemax render.zerocachelimit //fifocache exec def
+
+%
+%  Select a font and give the advance width and bounding box of its zero
+%
+/render.zerometrics {  % font size => wx llx lly urx ury
+
+    2 copy selectfont
+    exch dup type /stringtype eq { cvn } if                                  % size key
+    dup type /nametype eq {
+        //render.zerocache /cache get 1 index 2 copy known {
+            get exch pop
+        } {
+            % The font is measured before the fetch, so that its glyph
+            % procedures neither see the names of the cache nor reenter it
+            pop pop
+            { 1 index //render.measurezero exec } stopped { pop pop stop } if  % size key measurements
+            exch { dup } { pop 1 } //render.zerocache /fetch get exec
+            exch pop
+        } ifelse
+    } {  % A font dictionary
+        pop
+        { dup //render.measurezero exec } stopped { pop stop } if
+    } ifelse                                                                 % size measurements
+    exch 1000 div exch { 1 index mul exch } forall pop
+
+} bind def
+
+%
 %  Render a single text element
 %
 %  pixx pixy grp textdict /rendertext //render exec => bool [errorname errorstring |]
@@ -264,7 +334,7 @@ begin
 
             color (unset) ne { color //setanycolor exec not { false exit } if } if
 
-            /s 0 def /fn () def /xoff 0 def /yoff 0 def
+            /s 0 def /fn null def /xoff 0 def /yoff 0 def
             {
                 txt {
                     aload pop
@@ -272,12 +342,10 @@ begin
                         dup 0 le {
                             pop pop pop pop pop stop
                         } if
-                        2 copy /s exch def /fn exch def
-                        selectfont
-                        % Ink-centre offsets
-                        (0) stringwidth pop 2 div neg /xoff exch def
-                        gsave newpath 0 0 moveto (0) false charpath pathbbox grestore
-                        exch pop add 2 div neg /yoff exch def pop
+                        2 copy //render.zerometrics exec
+                        exch pop add 2 div neg /yoff exch def pop  % Ink-centre offsets
+                        2 div neg /xoff exch def
+                        /s exch def /fn exch def
                     } {
                         pop pop
                     } ifelse
@@ -338,13 +406,8 @@ begin
 
         color (unset) ne { color //setanycolor exec not { false exit } if } if
 
-        font size selectfont
-
         % Find true ascent of font
-        gsave
-        newpath 0 0 moveto (0) false charpath pathbbox
-        4 1 roll pop pop pop
-        grestore
+        font size //render.zerometrics exec 5 1 roll pop pop pop pop
         currentfont /PaintType known {currentfont /PaintType get 2 eq} {false} ifelse
         currentfont /StrokeWidth known and {
             currentfont /StrokeWidth get 2 div 0 exch
@@ -1492,6 +1555,8 @@ begin
     /apply_ast                 //render.apply_ast
     /ast                       //render.ast
     /textoptions               //render.textoptions
+    /measurezero               //render.measurezero
+    /zerometrics               //render.zerometrics
     /textgroups                //render.textgroups
     /rendertext                //render.rendertext
     /validatetextoptions       //render.validatetextoptions

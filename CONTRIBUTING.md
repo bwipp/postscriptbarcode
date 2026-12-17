@@ -750,7 +750,9 @@ neighbouring row or column.
 
 **EPS safety:** When `gridfit` is not enabled (and `griddpi` is not set), no
 device-dependent operators (`defaultmatrix`, `dtransform`) are executed.
-`strictspec` without gridfit is fully EPS-safe.
+`strictspec` without gridfit is fully EPS-safe. Measuring a font reads the CTM
+only to cancel it within a `gsave`, by `concat` with its inverse, so that the
+measurements are those of the font alone.
 
 
 ### Physical Specification System (`render.ps.src`, encoders)
@@ -843,6 +845,18 @@ is not found, `default` silently passes; non-default profiles error.
   propspec; not under strictspec. Under propspec, `height` acts as a
   multiplier on the derived value (1.0 = identity); under strictspec,
   `height` is not permitted (use `hdim`).
+- `zerometrics` — `font size`; selects the font and returns the advance
+  width and bounding box of its zero, `wx llx lly urx ury`, which centre
+  encoder-positioned text on its ink and give the ascent of aligned text.
+  Deriving the outline of a glyph is expensive, so `measurezero` measures
+  the current font once, in thousandths of its size and rounded, with the
+  CTM cancelled so that the scale and rotation of the symbol do not matter.
+  The measurements are kept by the name of the font in the FIFO cache
+  `render.zerocache`: a name that comes to denote another font keeps the
+  earlier measurements. The font is measured before the cache's `fetch`
+  is entered, since a glyph procedure may look up names that `fetch`
+  defines, or draw a symbol that measures the same font. A font given as a
+  dictionary is measured each time.
 - `validate_xdim` — low-level `xdim xmin xmax` bounds check; returns `true`
   or `/errorname (info) false` with formatted error string
 - `report` — `key value`; puts the value into a caller-supplied

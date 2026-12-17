@@ -190,6 +190,27 @@
 
 
 %
+% encoder-positioned text is centred alike at a given size whether or not it
+% follows text in another size of the font
+%
+/endpoint {  % txt => [x y] in tenths of a point, where showing the text ends
+    gsave
+    0 0 moveto
+    mkdict dup (txt) 4 -1 roll put dup (xalign) (unset) put dup (yalign) (unset) put inject
+    100 50 1 4 -1 roll /rendertext render pop
+    currentpoint 10 mul round cvi exch 10 mul round cvi exch 2 array astore
+    grestore
+} def
+
+{
+    [ [ (8) 5 5 (Courier) 20 ] [ (8) 5 5 (Courier) 7 ] ] endpoint
+} [ [ (8) 5 5 (Courier) 7 ] ] endpoint isEqual
+
+% the centre of a zero, 6.0 wide and 6.0 high at this size, is placed at 5 5
+{ [ [ (8) 5 5 (Courier) 10 ] ] endpoint } [80 20] isEqual
+
+
+%
 % /textoptions returns the text option groups
 %
 {
@@ -222,4 +243,177 @@
     100 100 3 mkdict dup () (TWO) put inject /rendertext render
     and
     end
+} true isEqual
+
+
+
+%
+% Measurements of the zero of a font, in thousandths of its size, do not
+% depend upon its size or upon the CTM
+%
+/mz { 2 copy selectfont exch pop /measurezero render } def
+
+{
+    gsave
+    /Courier 1000 mz /mz.ref exch def
+    true
+    [ 5 10 12 7.5 72 ] {
+        /mz.s exch def
+        [ { } { 33 rotate 2.3 dup scale 5 9 translate } { 0.37 1.9 scale 211.3 17.7 translate } { 90 rotate } ] {
+            gsave exec /Courier mz.s mz grestore
+            0 1 4 { dup 2 index exch get exch mz.ref exch get eq 3 -1 roll and exch } for pop
+        } forall
+    } forall
+    grestore
+} true isEqual
+
+% whole numbers, with an advance and a height that are positive
+{
+    gsave
+    /Helvetica 9 mz
+    dup true exch { dup round eq and } forall
+    1 index 0 get 0 gt and exch dup 4 get exch 2 get gt and
+    grestore
+} true isEqual
+
+% a read-only array in global VM, the allocation mode being left as it was
+{
+    gsave
+    /Courier 10 mz dup wcheck exch gcheck currentglobal 3 array astore
+    grestore
+} [ false true false ] isEqual
+
+{
+    gsave
+    currentglobal true setglobal
+    /Courier 10 mz gcheck currentglobal
+    3 -1 roll setglobal
+    2 array astore
+    grestore
+} [ true true ] isEqual
+
+% the graphics state and the allocation mode are restored when the measurement
+% fails, here for want of an inverse of the CTM
+{
+    gsave 1.5 setlinewidth
+    gsave 2 setlinewidth
+    /Courier 10 selectfont
+    currentglobal true setglobal
+    mark { 0 0 scale 10 /measurezero render } stopped counttomark 1 add 1 roll cleartomark
+    currentglobal 3 -1 roll setglobal
+    grestore currentlinewidth
+    grestore
+    3 array astore
+} [ true true 1.5 ] isEqual
+
+
+%
+% /zerometrics selects the font and scales its measurements by the size
+%
+{
+    gsave
+    /Helvetica 10 selectfont
+    /Courier 12 /zerometrics render pop pop pop pop pop
+    currentfont /FontName get
+    grestore
+} /Courier isEqual
+
+{
+    gsave
+    /Courier 1000 mz /mz.ref exch def
+    /Courier 14 /zerometrics render 5 array astore
+    true 0 1 4 { dup 3 index exch get exch mz.ref exch get 14 1000 div mul eq and } for exch pop
+    grestore
+} true isEqual
+
+% the font may be named by a string, and again from the cache
+{
+    gsave
+    (Courier) 14 /zerometrics render 5 array astore
+    /Courier 14 /zerometrics render 5 array astore
+    true 0 1 4 { dup 3 index exch get exch 4 index exch get eq and } for exch pop exch pop
+    grestore
+} true isEqual
+
+% a font is first measured while the allocation mode is global
+{
+    gsave
+    /Times-Roman 1000 mz /mz.ref exch def
+    currentglobal true setglobal
+    /Times-Roman 14 /zerometrics render 5 array astore
+    currentglobal 3 -1 roll setglobal exch
+    true 0 1 4 { dup 3 index exch get exch mz.ref exch get 14 1000 div mul eq and } for exch pop
+    2 array astore
+    grestore
+} [ true true ] isEqual
+
+
+% a measured font is not measured again: the CTM here has no inverse
+{
+    gsave
+    /Helvetica-Bold 10 /zerometrics render 5 array astore
+    0 0 scale
+    /Helvetica-Bold 10 /zerometrics render 5 array astore
+    true 0 1 4 { dup 3 index exch get exch 4 index exch get eq and } for exch pop exch pop
+    grestore
+} true isEqual
+
+% nothing is left when the measurement fails
+{
+    gsave
+    0 0 scale
+    mark { /Courier-Oblique 10 /zerometrics render } stopped counttomark 1 add 1 roll
+    counttomark exch pop
+    grestore
+    2 array astore
+} [ true 0 ] isEqual
+
+%
+% A font in local VM whose glyph procedure defines names and uses names of
+% its document that the measurement must not hide
+%
+/rendertext.t3names << /max { 2 copy lt { exch } if pop } /limit 700 /key 50 >> def
+<<
+    /FontType 3 /FontMatrix [ 0.001 0 0 0.001 0 0 ] /FontBBox [ 0 0 600 700 ]
+    /Encoding [ 256 { /.notdef } repeat ]
+    /BuildChar {
+        2 dict begin /ch exch def /fd exch def
+        600 0 0 0 600 700 setcachedevice
+        key 0 moveto 500 key sub 0 rlineto 0 limit 650 max rlineto 500 key sub neg 0 rlineto closepath fill
+        end
+    } bind
+>> /RendertextT3 exch definefont pop
+
+{
+    rendertext.t3names begin
+    gsave
+    /RendertextT3 10 /zerometrics render 5 array astore 0 get
+    /RendertextT3 10 /zerometrics render 5 array astore 0 get
+    grestore
+    end
+    2 array astore
+} [ 6.0 6.0 ] isEqual
+
+% its measurement in global VM does not make the glyph procedure allocate there
+{
+    rendertext.t3names begin
+    gsave
+    /RendertextT3 10 selectfont
+    currentglobal true setglobal
+    mark { 10 /measurezero render 0 get } stopped { cleartomark null } { exch pop } ifelse
+    exch setglobal
+    end
+    grestore
+} 600.0 isEqual
+
+% text aligned to the top of the symbol, 50 high, has the ascent of its font beneath that
+{
+    gsave
+    0 0 moveto
+    mkdict dup () (0) put dup (font) /Helvetica put dup (yalign) (top) put inject
+    100 50 1 4 -1 roll /rendertext render pop
+    currentpoint exch pop
+    /Helvetica 10 /zerometrics render 5 1 roll pop pop pop pop
+    grestore
+    add 50 sub abs 0.001 lt
 } true isEqual
