@@ -100,8 +100,8 @@ begin
     (forward) 0  (backward) 180  (upward) 90  (downward) 270
 >> readonly def
 
-% Template for text option groups
-/render.groupoptions <<
+% Text option groups
+/render.textoptions (text) 9 <<
     ()           ()
     (subspace)   ()
     (split)      ()
@@ -115,7 +115,7 @@ begin
     (xoffset)    0.0
     (yoffset)    0.0
     (gaps)       0.0
->> readonly def
+>> /definegroup //processoptions exec def
 
 % Validation dicts
 /render.xalignopts <<
@@ -1243,11 +1243,18 @@ begin
 %
 /render.validate_common {
 
+    % collectgroup gives a writable dictionary for each group that has an
+    % option set, by any route, and otherwise the shared read-only defaults,
+    % which are valid. Write access therefore marks the groups to validate.
     /textopts where {
         pop
         1 1 9 {
             textopts 1 index 1 sub get
-            //render.validatetextoptions exec not { //raiseerror exec } if
+            dup wcheck {
+                //render.validatetextoptions exec not { //raiseerror exec } if
+            } {
+                pop pop
+            } ifelse
         } for
     } if
 
@@ -1484,7 +1491,7 @@ begin
 /render.dispatch <<
     /apply_ast                 //render.apply_ast
     /ast                       //render.ast
-    /groupoptions              //render.groupoptions
+    /textoptions               //render.textoptions
     /textgroups                //render.textgroups
     /rendertext                //render.rendertext
     /validatetextoptions       //render.validatetextoptions

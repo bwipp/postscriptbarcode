@@ -115,21 +115,21 @@
 %
 {
     50 dict begin
-    (text) 3 tmpl /generategroup processoptions
+    (text) 3 tmpl /definegroup processoptions /generategroup processoptions
     text1
     end
 } () isEqual
 
 {
     50 dict begin
-    (text) 3 tmpl /generategroup processoptions
+    (text) 3 tmpl /definegroup processoptions /generategroup processoptions
     text2font
     end
 } (Courier) isEqual
 
 {
     50 dict begin
-    (text) 3 tmpl /generategroup processoptions
+    (text) 3 tmpl /definegroup processoptions /generategroup processoptions
     text3size
     end
 } 10.0 isEqual
@@ -140,7 +140,7 @@
 %
 {
     50 dict begin
-    (text) 2 tmpl /generategroup processoptions
+    (text) 2 tmpl /definegroup processoptions /generategroup processoptions
     /text1size 14.0 def
     text1size
     end
@@ -152,7 +152,7 @@
 %
 {
     50 dict begin
-    (foo) 1 << (bar) 42 >> /generategroup processoptions
+    (foo) 1 << (bar) 42 >> /definegroup processoptions /generategroup processoptions
     foo1bar
     end
 } 42 isEqual
@@ -163,7 +163,7 @@
 %
 {
     50 dict begin
-    (opt) 9 << () false >> /generategroup processoptions
+    (opt) 9 << () false >> /definegroup processoptions /generategroup processoptions
     opt9
     end
 } false isEqual
@@ -174,7 +174,7 @@
 %
 {
     50 dict begin
-    (x) 9 << (v) 0 >> /generategroup processoptions
+    (x) 9 << (v) 0 >> /definegroup processoptions /generategroup processoptions
     /x1v 1 def /x2v 2 def /x3v 3 def /x4v 4 def
     /x5v 5 def /x6v 6 def /x7v 7 def /x8v 8 def /x9v 9 def
     x1v x2v add x3v add x4v add x5v add x6v add x7v add x8v add x9v add
@@ -187,7 +187,7 @@
 %
 {
     50 dict begin
-    (p) 2 << (only) 99 >> /generategroup processoptions
+    (p) 2 << (only) 99 >> /definegroup processoptions /generategroup processoptions
     p1only p2only add
     end
 } 198 isEqual
@@ -198,8 +198,8 @@
 %
 {
     50 dict begin
-    (text) 3 tmpl /generategroup processoptions
-    (text) 3 tmpl /collectgroup processoptions
+    (text) 3 tmpl /definegroup processoptions /generategroup processoptions
+    [ currentdict ] (text) 3 tmpl /definegroup processoptions /collectgroup processoptions
     length
     end
 } 3 isEqual
@@ -210,16 +210,16 @@
 %
 {
     50 dict begin
-    (text) 2 tmpl /generategroup processoptions
-    (text) 2 tmpl /collectgroup processoptions
+    (text) 2 tmpl /definegroup processoptions /generategroup processoptions
+    [ currentdict ] (text) 2 tmpl /definegroup processoptions /collectgroup processoptions
     0 get (font) get
     end
 } (Courier) isEqual
 
 {
     50 dict begin
-    (text) 2 tmpl /generategroup processoptions
-    (text) 2 tmpl /collectgroup processoptions
+    (text) 2 tmpl /definegroup processoptions /generategroup processoptions
+    [ currentdict ] (text) 2 tmpl /definegroup processoptions /collectgroup processoptions
     1 get (size) get
     end
 } 10.0 isEqual
@@ -230,10 +230,10 @@
 %
 {
     50 dict begin
-    (text) 2 tmpl /generategroup processoptions
+    (text) 2 tmpl /definegroup processoptions /generategroup processoptions
     /text1size 14.0 def
     /text2 (hello) def
-    (text) 2 tmpl /collectgroup processoptions
+    [ currentdict ] (text) 2 tmpl /definegroup processoptions /collectgroup processoptions
     dup 0 get (size) get
     exch 1 get () get
     2 array astore
@@ -246,9 +246,9 @@
 %
 {
     50 dict begin
-    (text) 1 tmpl /generategroup processoptions
+    (text) 1 tmpl /definegroup processoptions /generategroup processoptions
     /text1 (content) def
-    (text) 1 tmpl /collectgroup processoptions
+    [ currentdict ] (text) 1 tmpl /definegroup processoptions /collectgroup processoptions
     0 get () get
     end
 } (content) isEqual
@@ -259,9 +259,9 @@
 %
 {
     50 dict begin
-    (t) 9 << (v) 0 >> /generategroup processoptions
+    (t) 9 << (v) 0 >> /definegroup processoptions /generategroup processoptions
     /t3v 33 def /t7v 77 def
-    (t) 9 << (v) 0 >> /collectgroup processoptions
+    [ currentdict ] (t) 9 << (v) 0 >> /definegroup processoptions /collectgroup processoptions
     dup 2 get (v) get     % t3v = 33
     exch 6 get (v) get    % t7v = 77
     add
@@ -270,12 +270,26 @@
 
 
 %
+% collect: only the first group and those named by the given dicts are collected;
+% the others are read-only defaults
+%
+{
+    50 dict begin
+    (t) 5 << (v) 0 >> /definegroup processoptions /generategroup processoptions
+    /t1v 11 def /t2v 22 def /t3v 33 def /t4v 44 def
+    [ << /t3v 0 /other 0 >> << (t4v) 0 >> ] (t) 5 << (v) 0 >> /definegroup processoptions /collectgroup processoptions
+    [ exch { dup (v) get exch wcheck } forall ]
+    end
+} [11 true 0 false 33 true 44 true 0 false] isEqual
+
+
+%
 % collect: dict keys are strings not names
 %
 {
     50 dict begin
-    (a) 1 << (k) 1 >> /generategroup processoptions
-    (a) 1 << (k) 1 >> /collectgroup processoptions
+    (a) 1 << (k) 1 >> /definegroup processoptions /generategroup processoptions
+    [ currentdict ] (a) 1 << (k) 1 >> /definegroup processoptions /collectgroup processoptions
     0 get (k) get
     end
 } 1 isEqual

@@ -170,20 +170,25 @@ begin
 } bind def
 
 %
-%  Generate option definitions in currentdict for groups 1..N
+%  Define groups 1..N of options that share a template of suffixes and defaults
 %
-%  (prefix) N template /generategroup //processoptions exec
+%  Deriving the names of the options is expensive, so a group is defined once,
+%  during resource definition, for use by each generategroup and collectgroup.
 %
-/processoptions.generate {  % (prefix) N template --
-
-    currentdict 4 1 roll  % Save caller's dict below args
+%  (prefix) N template /definegroup //processoptions exec => group
+%
+/processoptions.define {
 
     16 dict begin
 
     /tmpl exch def
     /n exch def
     /pfx exch def
-    /target exch def
+
+    /defaults n tmpl length mul dict def
+    /names n array def                     % For each group: [ [/suffix /name] ... ]
+    /unset n array def                     % For each group: << /suffix default ... >>
+    /indexes n tmpl length mul dict def    % Index of the group that each name belongs to
 
     1 1 n {
 
@@ -194,80 +199,91 @@ begin
         base 0 pfx putinterval
         base pfx length i 48 add put
 
-        tmpl {
+        names i 1 sub [
+            tmpl {
 
-            /val exch def
+                /val exch def
+                /key exch def
 
-            % Dict forall yields names; convert suffix to string for concatenation
-            /sfx exch 127 string cvs def
+                % Dict forall yields names; convert suffix to string for concatenation
+                /sfx key 127 string cvs def
 
-            % Build full name: base + suffix
-            base length sfx length add string
-            dup 0 base putinterval
-            dup base length sfx putinterval
-            cvn val target 3 1 roll put  % target /name value put
+                % Build full name: base + suffix
+                base length sfx length add string
+                dup 0 base putinterval
+                dup base length sfx putinterval
+                cvn /name exch def
 
-        } forall
+                defaults name val put
+                indexes name i 1 sub put
+                [ key name ] readonly
+
+            } forall
+        ] readonly put
+
+        unset i 1 sub tmpl dup length dict copy readonly put
 
     } for
+
+    <<
+        /defaults defaults readonly
+        /names names readonly
+        /unset unset readonly
+        /indexes indexes readonly
+    >> readonly
 
     end
 
 } bind def
 
 %
-%  Collect current option values into an array of dicts
+%  Generate option definitions in currentdict for a group
 %
-%  (prefix) N template /collectgroup //processoptions exec => [ <<...>> <<...>> ... ]
+%  group /generategroup //processoptions exec
 %
-/processoptions.collect {  % (prefix) N template => array
+/processoptions.generate {
 
-    16 dict begin
+    /defaults get currentdict copy pop
 
-    /tmpl exch def
-    /n exch def
-    /pfx exch def
-    /result n array def
+} bind def
 
-    1 1 n {
+%
+%  Collect current option values into an array of dicts keyed by suffix
+%
+%  Collecting a group is expensive and most are left unset, so only the first
+%  group and those having a name in the given dicts are collected, with room for
+%  the entries of the caller. The others are shared, read-only defaults.
+%
+%  [ dict ... ] group /collectgroup //processoptions exec => [ <<...>> <<...>> ... ]
+%
+/processoptions.collect {
 
-        /i exch def
+    4 dict begin
 
-        %
-        %  Build base name: prefix + digit
-        %
-        /base pfx length 1 add string def
-        base 0 pfx putinterval
-        base pfx length i 48 add put
+    /group exch def
+    /given exch def
 
-        %
-        %  Build suffix-keyed dict from currentdict values
-        %
-        /grpdict tmpl length 2 mul dict def
+    /groups group /unset get dup length array copy def
 
-        tmpl {
+    /collect {  % index -> -
+        groups 1 index get wcheck { pop } {
+            group /names get 1 index get
+            dup length 2 mul dict exch {
+                aload pop load            % index dict /suffix value
+                2 index 3 1 roll put
+            } forall
+            groups 3 1 roll put
+        } ifelse
+    } def
 
-            pop  % ignore template default
-
-            % Dict forall yields names; convert suffix to string for concatenation
-            /sfx exch 127 string cvs def
-
-            % Build full name: base + suffix, then load value from dict stack
-            base length sfx length add string
-            dup 0 base putinterval
-            dup base length sfx putinterval
-            cvn load
-
-            % Store value in dict under suffix key
-            grpdict exch sfx exch put
-
+    0 collect
+    given {
+        {
+            pop group /indexes get exch 2 copy known { get collect } { pop pop } ifelse
         } forall
+    } forall
 
-        result i 1 sub grpdict put
-
-    } for
-
-    result
+    groups
 
     end
 
@@ -278,6 +294,7 @@ begin
 %
 /processoptions.dispatch <<
     /apply         //processoptions.apply
+    /definegroup   //processoptions.define
     /generategroup //processoptions.generate
     /collectgroup  //processoptions.collect
 >> readonly def

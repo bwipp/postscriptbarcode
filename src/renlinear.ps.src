@@ -57,7 +57,7 @@ begin
     /txt [] def
 
     % text{1-9}* options with common defaults
-    (text) 9 /groupoptions //render exec /generategroup //processoptions exec
+    /textoptions //render exec /generategroup //processoptions exec
 
     % Overrides permitting encoder-positioned text
     /text1xalign (unset) def
@@ -94,12 +94,15 @@ begin
     /xmax -1.0 def
     /modunit 1 def
 
-    {def} forall
-    opt currentdict /opt undef null /apply //processoptions exec /options exch def
-    /global_renderer_defaults //render exec
+    % The structure stays on the stack until its names are known not to set text options
+    dup {def} forall
+    {opt currentdict /opt undef null /apply //processoptions exec} stopped {pop stop} if
+    /options exch def
 
     % Collect text options into an array
-    /textopts (text) 9 /groupoptions //render exec /collectgroup //processoptions exec def
+    [ exch options ] /textoptions //render exec /collectgroup //processoptions exec /textopts exch def
+
+    /global_renderer_defaults //render exec
 
     griddpi 0 ne { /gridfit true def } if
     inkspread null eq { /inkspread 0.15 def } if
