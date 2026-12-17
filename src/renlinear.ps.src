@@ -148,33 +148,31 @@ begin
     %
     % Create bar elements and put them into the bars array
     %
-    /bars sbs length 1 add 2 idiv array def
-    /pixx 0 def /pixy 0 def
-    0 1 sbs length 1 add 2 idiv 2 mul 2 sub {
-        /i exch def
-        i 2 mod 0 eq {           % i is even
-            /d sbs i get dup 0 eq
-                { pop 0 }                                 % 0 is zero-width regardless of ratio
-                { barratio mul barratio sub 1 add }       % d = digit*r-r+1
-            ifelse def
-            sbs i get 0 ne {
-                /h bhs i 2 idiv get 72 mul def  % Height from bhs
-                /c d 2 div pixx add def         % Centre of the bar = pixx + d/2
-                /y bbs i 2 idiv get 72 mul def  % Baseline from bbs
-                /w d inkspread sub def          % bar width = digit - inkspread
-                bars i 2 idiv [h c y w] put     % Add the bar entry
-                h y add pixy gt {/pixy h y add def} if
-            } {
-                bars i 2 idiv -1 put            % Dummy entry
-            } ifelse
+    /nbars sbs length 1 add 2 idiv def
+    /bars nbars array def
+    /pixy 0 def
+    0                                            % x
+    0 1 nbars 1 sub {                            % x b
+        sbs 1 index 2 mul get                    % x b digit
+        dup 0 eq {
+            pop bars 1 index -1 put              % Dummy entry; zero-width regardless of ratio
         } {
-            /d sbs i get dup 0 eq
-                { pop 0 }                                 % 0 is zero-width regardless of ratio
-                { spaceratio mul spaceratio sub 1 add }   % d = digit*r-r+1
-            ifelse def
+            barratio mul barratio sub 1 add      % x b d, where d = digit*r-r+1
+            bhs 2 index get 72 mul               % x b d h, height from bhs
+            bbs 3 index get 72 mul               % x b d h y, baseline from bbs
+            2 copy add dup pixy gt { /pixy exch def } { pop } ifelse
+            2 index 2 div 5 index add exch       % x b d h c y, centre of the bar = x + d/2
+            3 index inkspread sub 4 array astore % x b d [h c y w], bar width = d - inkspread
+            bars 3 index 3 -1 roll put           % x b d
+            3 -1 roll add exch                   % x+d b
         } ifelse
-        /pixx pixx d add def  % pixx += d
+        dup nbars 1 sub lt {                     % Space between this bar and the next
+            2 mul 1 add sbs exch get
+            dup 0 ne { spaceratio mul spaceratio sub 1 add } if
+            add                                  % x+d
+        } { pop } ifelse
     } for
+    /pixx exch def
 
     options /debugbars known
     /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledebug known} {pop false} ifelse
