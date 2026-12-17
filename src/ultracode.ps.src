@@ -137,6 +137,19 @@ begin
 
 /ultracode.c43set1 (ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .%) readonly def
 /ultracode.c43set2 (abcdefghijklmnopqrstuvwxyz:/?#[]@=_&!.-) readonly def
+/ultracode.noc43 [ 255 255 255 ] readonly def
+
+% The prefix, if any, and the set of the value for each way of adding to a fixed-length C43 group,
+% and the set that each way comes from
+/ultracode.fixedways [ [-1 0] [40 1] [41 2] [39 0] [39 1] [-1 1] [40 0] [41 2] ] readonly def
+/ultracode.fixedfrom [ 1 1 1 2 1 2 2 2 ] readonly def
+
+% Sets in which fixed-length C43 groups start, with the calling mode and first opcode of each way of starting one
+/ultracode.fixedgroups [
+    [ 1 [ [0 256] [1 274] ] ]
+    [ 2 [ [0 262] ] ]
+] readonly def
+
 /ultracode.head06 <5b293e1e30361d> readonly def  % [)> RS 06 GS
 /ultracode.tail06 <1e04> readonly def            % RS EOT
 /ultracode.c43set3 <ffffffffffffffffffffffffffffffffffffff7b7d2c28295e2a60222b273c3e7c243b7e5cffffffffffff> readonly def
@@ -235,7 +248,7 @@ begin
 
 /ultracode {
 
-    130 dict begin
+    129 dict begin  % 124 entries, sized past a power of two so that a table rounded up to one is not nearly full
     {
 
     (input.processoptions) //ultracode.before exec
@@ -533,7 +546,7 @@ begin
             % thirds of a codeword: a codeword costs 3 and a C43 value 2.
             %
             % Back pointers hold [i state event], an event being one of:
-            %   [0 codewords] [1 opcode] [2 c43values] [3 pads exit] [4 opcode c43values size]
+            %   [0 codewords] [1 opcode] [2 c43values] [3 pads exit] [4 opcode set size i j]
             %
             /ns 14 def
             /inf 99999999 def
@@ -542,20 +555,57 @@ begin
             /dpback msglen 1 add ns mul array def
 
             /relax {  % j t c i s event
-                /ev exch def /rs exch def /ri exch def /rc exch def
-                exch ns mul add /ridx exch def
-                rc dpcost ridx get lt {
-                    dpcost ridx rc put
-                    dpback ridx [ri rs ev] put
-                } if
+                6 -2 roll exch ns mul add                              % c i s event idx
+                dpcost 1 index get 5 index gt {
+                    dpcost 1 index 6 index put
+                    4 1 roll 3 array astore dpback 3 1 roll put pop
+                } {
+                    pop pop pop pop pop
+                } ifelse
             } def
 
             /cst { exch 1 sub 3 mul add exch 6 mul add 2 add } def  % caller set r -> state
 
-            /c43val {  % b set -> v or 255
-                1 index dup 0 lt exch 127 gt or {pop pop 255} {
-                    dup 1 eq {pop c43v1} {2 eq {c43v2} {c43v3} ifelse} ifelse exch get
-                } ifelse
+            %
+            % The fewest C43 values of a fixed-length group that ends in each set, fc1 and fc2,
+            % are advanced past a character, with the ways taken in fw1 and fw2:
+            %
+            %   0  set 1, value          1  set 1, [40] value of set 2    2  set 1, [41] value of set 3
+            %   3  set 2, [39] value of set 1, into set 1
+            %   4  set 1, [39] value of set 2, into set 2
+            %   5  set 2, value          6  set 2, [40] value of set 1    7  set 2, [41] value of set 3
+            %
+            % An earlier way is kept over a later one with the same number of values.
+            %
+            /fstep {  % j ->
+                mvals exch get aload pop /fv3 exch def /fv2 exch def /fv1 exch def
+                /fm1 inf def /fm2 inf def
+                fc1 15 lt {
+                    fv1 255 ne { /fm1 fc1 1 add def /fw1 0 def } if
+                    fc1 14 lt {
+                        fv2 255 ne {
+                            fm1 inf eq { /fm1 fc1 2 add def /fw1 1 def } if
+                            /fm2 fc1 2 add def /fw2 4 def
+                        } if
+                        fv3 255 ne fm1 inf eq and { /fm1 fc1 2 add def /fw1 2 def } if
+                    } if
+                } if
+                fc2 15 lt {
+                    fv2 255 ne { fc2 1 add fm2 lt { /fm2 fc2 1 add def /fw2 5 def } if } if
+                    fc2 14 lt {
+                        fv1 255 ne {
+                            fc2 2 add fm2 lt { /fm2 fc2 2 add def /fw2 6 def } if
+                            fc2 2 add fm1 lt { /fm1 fc2 2 add def /fw1 3 def } if
+                        } if
+                        fv3 255 ne { fc2 2 add fm2 lt { /fm2 fc2 2 add def /fw2 7 def } if } if
+                    } if
+                } if
+                /fc1 fm1 def /fc2 fm2 def
+            } def
+
+            /fstart {  % set ->
+                1 eq { /fc1 0 def /fc2 inf def } { /fc1 inf def /fc2 0 def } ifelse
+                /fw1 0 def /fw2 0 def
             } def
 
             /isdigit { dup 48 ge exch 57 le and } def
@@ -571,6 +621,15 @@ begin
                 /msg msg 7 msglen 9 sub getinterval def
                 /msglen msg length def
             } if
+
+            % The C43 value of each character in each of the three sets, or 255
+            /mvals [
+                msg {
+                    dup dup 0 lt exch 127 gt or { pop //ultracode.noc43 } {
+                        [ c43v1 2 index get c43v2 3 index get c43v3 4 index get ] exch pop
+                    } ifelse
+                } forall
+            ] def
 
             /gs1 msglen 0 gt mac06 not and { msg 0 get fn1 eq } { false } ifelse def
             gs1 {
@@ -650,6 +709,7 @@ begin
                     } if
 
                     % Variable-length C43 groups
+                    /bv mvals i get def
                     0 1 1 { /caller exch def
                         1 1 2 { /set exch def
                             /oset 3 set sub def
@@ -659,16 +719,16 @@ begin
                                 c inf lt {
                                     /r1 r 1 add 3 mod def
                                     /r2 r 2 add 3 mod def
-                                    /v b set c43val def
+                                    /v bv set 1 sub get def
                                     v 255 ne {
                                         i 1 add caller set r1 cst c 2 add i t [2 [v]] relax
                                     } if
-                                    /v b oset c43val def
+                                    /v bv oset 1 sub get def
                                     v 255 ne {
                                         i 1 add caller set r2 cst c 4 add i t [2 [40 v]] relax
                                         i 1 add caller oset r2 cst c 4 add i t [2 [39 v]] relax
                                     } if
-                                    /v b 3 c43val def
+                                    /v bv 2 get def
                                     v 255 ne {
                                         i 1 add caller set r2 cst c 4 add i t [2 [41 v]] relax
                                     } if
@@ -677,67 +737,24 @@ begin
                         } for
                     } for
 
-                    % Fixed-length C43 groups of 6, 9, 12 or 15 values need no exit codeword
-                    [ [0 1 256] [0 2 262] [1 1 274] ] {
-                        aload pop /base exch def /set exch def /caller exch def
-                        /c dpcost row caller add get def
-                        c inf lt {
-                            /fwin msglen i sub 1 add def
-                            /fpos fwin array def
-                            /fput {  % pos set r count values
-                                /fv exch def /fc exch def
-                                exch 1 sub 3 mul add /fk exch def
-                                /fp exch i sub def
-                                fpos fp get null eq {fpos fp 6 array put} if
-                                fpos fp get fk get dup null eq {pop true} {0 get fc gt} ifelse {
-                                    fpos fp get fk [fc fv] put
-                                } if
-                            } def
-                            i set 0 0 [] fput
-                            0 1 fwin 1 sub { /fp0 exch def
-                                /fst fpos fp0 get def
-                                fst null ne {
-                                    /j i fp0 add def
-                                    fp0 0 gt {
-                                        /best null def
-                                        fst {
-                                            dup null ne {
-                                                best null eq {/best exch def} {
-                                                    dup 0 get best 0 get lt {/best exch def} {pop} ifelse
-                                                } ifelse
-                                            } {pop} ifelse
-                                        } forall
-                                        /size best 0 get 2 add 3 idiv 3 mul dup 6 lt {pop 6} if def
-                                        j caller c 3 add size 2 mul add i caller [4 base size 3 idiv 2 sub add best 1 get size] relax
+                    % Fixed-length C43 groups of 6, 9, 12 or 15 values need no exit codeword. The search for
+                    % the fewest values that reach each position is shared by the opcodes that start in a set.
+                    //ultracode.fixedgroups {
+                        aload pop /fcallers exch def /set exch def
+                        false fcallers { 0 get dpcost exch row add get inf lt or } forall {
+                            set fstart
+                            i 1 msglen 1 sub {
+                                dup fstep 1 add /j exch def
+                                fc1 fc2 2 copy gt { exch } if pop
+                                dup inf eq { pop exit } if
+                                2 add 3 idiv 3 mul dup 6 lt { pop 6 } if /size exch def
+                                fcallers {
+                                    aload pop /base exch def /caller exch def
+                                    /c dpcost row caller add get def
+                                    c 3 add size 2 mul add dpcost j ns mul caller add get lt {
+                                        j caller c 3 add size 2 mul add i caller [4 base size 3 idiv 2 sub add set size i j] relax
                                     } if
-                                    j msglen lt {
-                                        /bj msg j get def
-                                        0 1 5 { /k exch def
-                                            fst k get dup null ne {
-                                                aload pop /fvals exch def /fcnt exch def
-                                                fcnt 15 lt {
-                                                    /fs k 3 idiv 1 add def /fr k 3 mod def
-                                                    /fother 3 fs sub def
-                                                    /v bj fs c43val def
-                                                    v 255 ne {
-                                                        j 1 add fs fr 1 add 3 mod fcnt 1 add [fvals aload pop v] fput
-                                                    } if
-                                                    fcnt 14 lt {
-                                                        /v bj fother c43val def
-                                                        v 255 ne {
-                                                            j 1 add fs fr 2 add 3 mod fcnt 2 add [fvals aload pop 40 v] fput
-                                                            j 1 add fother fr 2 add 3 mod fcnt 2 add [fvals aload pop 39 v] fput
-                                                        } if
-                                                        /v bj 3 c43val def
-                                                        v 255 ne {
-                                                            j 1 add fs fr 2 add 3 mod fcnt 2 add [fvals aload pop 41 v] fput
-                                                        } if
-                                                    } if
-                                                } if
-                                            } {pop} ifelse
-                                        } for
-                                    } if
-                                } if
+                                } forall
                             } for
                         } if
                     } forall
@@ -784,7 +801,25 @@ begin
                         /vals null def
                     } {pop
                         ev 1 get
-                        [ev 2 get aload pop ev 3 get ev 2 get length sub {42} repeat] pack aload pop
+                        % Repeat the search for the group, then follow the ways back from the set that it ends in
+                        ev 2 get fstart
+                        /fways [ ev 4 get 1 ev 5 get 1 sub { fstep fw1 fw2 } for ] def
+                        /fsel ev 5 get ev 4 get sub array def
+                        fc1 fc2 le { 1 } { 2 } ifelse
+                        fsel length 1 sub -1 0 {                           % set k
+                            fways 1 index 2 mul 3 index 1 sub add get      % set k way
+                            fsel 3 -1 roll 2 index put                     % set way
+                            exch pop //ultracode.fixedfrom exch get
+                        } for
+                        pop
+                        [
+                            0 1 fsel length 1 sub {
+                                dup fsel exch get //ultracode.fixedways exch get aload pop  % k prefix set
+                                3 -1 roll ev 4 get add mvals exch get exch get              % prefix value
+                                exch dup 0 lt { pop } { exch } ifelse
+                            } for
+                            ev 3 get counttomark 1 sub sub {42} repeat
+                        ] pack aload pop
                     } ifelse
                     } ifelse
                     } ifelse
