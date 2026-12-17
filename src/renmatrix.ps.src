@@ -136,8 +136,8 @@ begin
 % Step of the trace for each corner code and incoming direction, indexed by
 % code*16 + dir, specialised so that a step tests nothing: k dir -> k' dir',
 % where k is the corner's index in abcdcache, y*abcdw + x. Ambiguous turns
-% are given as [old new otherwise]. Only the stem corners, where the scan
-% starts traces, are marked as visited.
+% are given as [old new otherwise]. Only the stem corners, where traces start,
+% are marked as visited, and the trace is complete when it reaches one that is.
 %
 % At a turn, the vertex is given to vop as its point in the path, moved by
 % half the inkspread away from the outside of the turn, which the old and new
@@ -155,7 +155,11 @@ begin
             /h n //renmatrix.left eq n //renmatrix.right eq or def
             [
                 n d ne {
-                    c 1 eq c 9 eq or c 14 eq or { 2 /copy load /cput cvx } if
+                    c 1 eq c 9 eq or c 14 eq or  //renmatrix.upleft d and 0 ne  and {
+                        /cache cvx 2 /index load 2 /copy load /get load 3 /index load
+                        2 /copy load /and load 0 /ne load [ 4 { /pop load } repeat /exit load ] cvx readonly /if load
+                        /or load /put load
+                    } if
                     1 /index load /abcdw cvx /mod load /ih cvx
                     h { d //renmatrix.up eq } { n //renmatrix.up eq } ifelse { /add load } { /sub load } ifelse
                     /rowcumul cvx 3 /index load /abcdw cvx /idiv load /get load /iv cvx
@@ -175,17 +179,76 @@ begin
 /renmatrix.tracestep //renmatrix.tracestep readonly def
 
 %
-% Corner codes at which a region boundary trace starts:
+% Tables for deriving the corner codes of a row three at a time
 %
-%   1 = black region stem corners:   0 0        1 0
-%                                     *    and   *
-%                                    0 1        0 1
-%
-%   2 = white region stem corner:    1 1
-%                                     *
-%                                    1 0
-%
-/renmatrix.stemclass 256 string dup 16 1 put dup 144 1 put dup 224 2 put readonly def  % Indexed by code*16
+/renmatrix.latevars dup 4 dict def load /init {
+
+    currentglobal
+    true setglobal
+
+    //renmatrix.latevars begin
+
+    %
+    % Value of four adjacent modules, looked up by the string that holds them
+    %
+    /fourmods 16 dict def
+    0 1 15 {
+        /v exch def
+        /mods 4 string def
+        0 1 3 { dup 3 sub v exch bitshift 1 and mods 3 1 roll put } for
+        fourmods mods v put
+    } for
+    currentdict /mods undef
+    currentdict /v undef
+    /fourmods fourmods readonly def
+
+    %
+    % For four modules above another four, with the value of those above first:
+    % the codes times 16 of the three corners between them, which index
+    % tracestep, and the corners at which to start the trace of the boundary of
+    % a region, as offset*16 + dir, or null if there are none. These are:
+    %
+    %   Black region stem corners:   0 0        1 0
+    %                                 *    and   *
+    %                                0 1        0 1
+    %
+    %   White region stem corner:    1 1
+    %                                 *
+    %                                1 0
+    %
+    /corners [
+        0 1 255 {
+            [ exch
+                [ exch 2 -1 0 {
+                    % Columns of the corner: A C and B D
+                    1 index 1 index neg bitshift                     % ... v o v>>o
+                    dup -2 bitshift 12 and exch 3 and or exch pop    % ... v code
+                    exch
+                } for pop ]
+                dup 3 string exch 0 exch { 16 mul 3 copy put pop 1 add } forall pop readonly exch
+                [ exch 0 exch {                                      % ... offset code
+                    dup 1 eq 1 index 9 eq or { pop dup 16 mul //renmatrix.up add exch } {
+                    14 eq { dup 16 mul //renmatrix.left add exch } if } ifelse
+                    1 add
+                } forall pop ]
+                dup length 0 eq { pop null } { readonly } ifelse
+            ] readonly
+        } for
+    ] readonly def
+
+    /init { //renmatrix.latevars {def} forall } def
+
+    end
+
+    //renmatrix.latevars /init get exec
+
+    setglobal
+
+} bind put
+
+/uk.co.terryburton.bwipp.global_ctx dup where {
+    exch get /preload known {//renmatrix.latevars /init get exec} if
+} {pop} ifelse
 
 %
 % Below this many device pixels per module, dots on the pixel grid are drawn
@@ -385,16 +448,6 @@ begin
     % Generate the symbol
     %
 
-    /xyget { pixx mul add pixs exch get } def
-    /cget { abcdw mul add cache exch get and } def
-    /cput {  % Only the stem corners, where the scan starts traces, are marked
-        dup //renmatrix.upleft and 0 ne {  % dir is up or left
-            exch cache exch 2 copy get 4 -1 roll or put
-        } {
-            pop pop
-        } ifelse
-    } def
-
     /pack   { pixxpad mul add } def                    % x y -> y*pixxpad+x
     /unpack { dup pixxpad mod exch pixxpad idiv } def  % y*pixxpad+x -> x y
 
@@ -404,19 +457,12 @@ begin
     /vmove { moveto /vop /lineto load def } def
     /vdebug { pop pop 1 index dup abcdw mod exch abcdw idiv pack 3 1 roll } def  % Record the vertex for debugpaths
 
-    /trace {
-        /y exch def  /x exch def
-        /dir x 1 add y 1 add xyget 1 eq {//renmatrix.up} {//renmatrix.left} ifelse def
-        /sk y abcdw mul x add def  /sdir dir def
-
-        dbgpaths { mark /vop /vdebug load def } { /vop /vmove load def } ifelse
-        sk dir
-        {  % [vertex...] k dir
+    /trace {  % k dir -> [vertices]?
+        dbgpaths { mark 3 1 roll /vop /vdebug load def } { /vop /vmove load def } ifelse
+        {  % loop: [vertex...] k dir
             //renmatrix.tracestep abcdcache 3 index get 2 index add get exec
-            dup sdir eq { 1 index sk eq {
-                pop pop exit
-            } if } if
         } loop
+        pop pop
         dbgpaths { counttomark array astore exch pop } { closepath } ifelse
 
     } def
@@ -433,8 +479,12 @@ begin
 
         (render.tracepaths.prep) //renmatrix.before exec
 
-        % Pad the bitmap on all sides (string is zero-initialized)
-        /pixx pixx 2 add def
+        //renmatrix.latevars /init get exec
+
+        % Pad the bitmap on all sides (string is zero-initialized), and on the
+        % right so that the corners between its columns are a multiple of three
+        /pixxorig pixx def
+        /pixx pixx 3 idiv 1 add 3 mul 1 add def
         /pixycomp pixycomp 2 add def
         /pixxpad pixx def
         pixx pixycomp mul { string } stopped {
@@ -442,7 +492,7 @@ begin
         } if /padded exch def
         0 1 pixycomp 3 sub {
             /row exch def
-            padded row 1 add pixx mul 1 add pixs row pixx 2 sub mul pixx 2 sub getinterval putinterval
+            padded row 1 add pixx mul 1 add pixs row pixxorig mul pixxorig getinterval putinterval
         } for
         /pixs padded def
 
@@ -464,33 +514,31 @@ begin
         abcdw pixycomp 1 sub mul { string } stopped {
             pop /bwipp.renmatrixBitmapTooLarge (The bitmap exceeds the implementation limits) //raiseerror exec
         } if /abcdcache exch def
-        %
-        % A*8 + B*4 + C*2 + D is twice the code 4A + C of a column plus that
-        % of the next, so each column's code is computed once; codes are held
-        % times 16 to index the step table
-        %
+        /above abcdw string def                              % Value of each four modules, by first column
+
+        mark
         0 1 pixycomp 2 sub {
             /j exch def
-            /r0 pixs j pixx mul pixx getinterval def
-            /r1 pixs j 1 add pixx mul pixx getinterval def
-            abcdcache j abcdw mul abcdw getinterval
-            r0 0 get 64 mul r1 0 get 16 mul add          % s q
-            0 1 abcdw 1 sub {                            % s q i
-                dup 1 add r0 1 index get 64 mul r1 3 -1 roll get 16 mul add  % s q i q'
-                3 -1 roll 2 mul 1 index add              % s i q' code
-                3 index 3 index 3 -1 roll put exch pop   % s q'
+            /below pixs j 1 add pixx mul pixx getinterval def
+            j abcdw mul
+            0 3 abcdw 1 sub {                                % k x
+                fourmods below 2 index 4 getinterval get     % k x v
+                corners above 3 index get 16 mul 2 index add get
+                above 3 index 4 -1 roll put aload pop        % k x codes starts
+                exch 3 index 3 index add exch abcdcache 3 1 roll putinterval
+                dup null eq { pop pop } {
+                    2 index 2 index add 4 2 roll pop         % starts k+x k
+                } ifelse
             } for
-            pop pop
+            pop
         } for
-
+        counttomark array astore /starts exch def pop
 
         (render.tracepaths.corners) //renmatrix.after exec
 
         %
         % Construct paths by tracing regions, avoiding duplication by using
-        % the cache. Each raster line of corner codes is scanned with the
-        % column kept on the stack; stem corners are rare, so only they
-        % spill to variables.
+        % the cache
         %
         (render.tracepaths.scan) //renmatrix.before exec
 
@@ -502,29 +550,13 @@ begin
         newpath
 
         /paths [
-            0 1 pixycomp 2 sub {
+            0 2 starts length 1 sub {
+                starts exch 2 getinterval aload pop          % corners k
                 /j exch def
-                0
-                abcdcache j abcdw mul abcdw getinterval {  % i code
-                    //renmatrix.stemclass exch get         % i class
-                    dup 0 ne {
-                        exch /i exch def                   % class
-                        1 eq {  % Black region stem corner
-                            //renmatrix.up i j cget 0 eq {
-                                i j trace
-                            } if
-                        } {     % White region stem corner
-                            //renmatrix.left i j cget 0 eq {
-                                i j trace
-                            } if
-                        } ifelse
-                        i
-                    } {
-                        pop
-                    } ifelse
-                    1 add
+                {
+                    dup -4 bitshift j add exch 15 and        % k dir
+                    cache 2 index get 1 index and 0 eq { trace } { pop pop } ifelse
                 } forall
-                pop
             } for
         ] def
 
@@ -533,7 +565,7 @@ begin
         %
         % Revert the bitmap size
         %
-        /pixx pixx 2 sub def
+        /pixx pixxorig def
         /pixycomp pixycomp 2 sub def
 
         dbgpaths { grestore /bwipp.debugpaths [ paths { dup length 2 mul exch { unpack } forall } forall ] //raiseerror exec } if

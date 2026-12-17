@@ -997,7 +997,7 @@ from the clone passed to gs1-cc.
 - Fuse related per-position outputs into one traversal, testing the shared per-position predicate once (build the mask layers together, testing data-vs-function module membership once per module; see `hanxin`, `qrcode`).
 - Score every candidate in one traversal when their modules are the bits of one integer, packing adjacent modules into a word and replacing run lengths with bitwise operations on successive words; tally the result against its bytes and total the candidates at the end (see the mask evaluation of `qrcode`).
 - Skip a transform whose result is a known no-op rather than computing it (the identity mask yields an all-zero layer, so evaluate the unmasked symbol directly; see `hanxin`).
-- Classify positions in a hot scan by indexing a static string with a small per-position code, spilling to variables only on the rare matching branch (stem-corner detection in the region trace; see `renmatrix`).
+- Take several adjacent positions at each step by looking up the string that holds them in a static dictionary, with the entry giving the results for all of them and null for anything rare (the corner codes and the stem corners of the region trace; see `renmatrix`).
 - Hoist a traversal whose result is candidate-invariant out of the per-candidate loop (the codeword placement walk visits vacant positions in a mask-independent order, so resolve the position sequence once and share it between masks; see `dotcode`).
 - Score a symbol together with a variant that differs at a few known positions by keeping a second set of tallies in the same traversal, adjusted only where the variant differs (the lit-edge variant in mask evaluation; see `dotcode`).
 
