@@ -715,20 +715,24 @@ begin
             vers vermatch { dcws } if   % Push dcws
         } forall
         counttomark array astore /fullcws exch def pop
-        /numremcws [ 1480 {10000} repeat ] def
-        fullcws {numremcws exch 1 sub 1 put} bind forall
-        1478 -1 0 {
-            /i exch def
-            numremcws i get 1 ne {
-                numremcws i numremcws i 1 add get 1 add put
-            } if
-        } for
 
-        /getnumremcws {
-            dup numremcws length ge {
+        % Holds from one size until the next larger, so these are sought only when the count leaves that range
+        /sizefrom 0 def  /sizeto 0 def
+        /getnumremcws {  % count -> number from this codeword to the end of the next larger size
+            dup 1480 ge {
                 pop /bwipp.codeoneTooLong (Maximum length exceeded) //raiseerror exec
             } if
-            numremcws exch get
+            dup sizefrom lt 1 index sizeto ge or {
+                /sizefrom 0 def  /sizeto 1479 10000 add def  % Effectively unlimited beyond the largest size
+                fullcws {
+                    2 copy lt {
+                        dup sizeto lt { /sizeto exch def } { pop } ifelse
+                    } {
+                        dup sizefrom gt { /sizefrom exch def } { pop } ifelse
+                    } ifelse
+                } forall
+            } if
+            sizeto exch sub
         } def
 
         /numD [ msglen {0} repeat 0 ] def
@@ -1168,6 +1172,8 @@ begin
 
     } ifelse
 
+    (metrics.selection) //codeone.before exec
+
     %
     % Select metrics of an appropriate symbol
     %
@@ -1197,6 +1203,8 @@ begin
     okay not {
         /bwipp.codeoneNoValidSymbol (Maximum length exceeded) //raiseerror exec
     } if
+
+    (metrics.selection) //codeone.after exec
 
     %
     % Extend cws to ncws codewords by addition of pad characters
