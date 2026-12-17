@@ -1147,7 +1147,7 @@ the character. Few such combinations occur, so make each vector of relative
 costs a node holding a step for each class of character. Derive a step when it
 is first needed, with the choice made for each state, and otherwise look it up,
 so that most characters cost a few lookups. Trace back through the choices from
-the cheapest final state. See `pdf417`.
+the cheapest final state. See `pdf417` and `micropdf417`.
 
 
 **Collapse relaxation passes via precomputed closure**
