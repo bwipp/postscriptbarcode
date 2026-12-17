@@ -1217,14 +1217,17 @@ begin
     %
     (matrix.layout) //datamatrix.before exec
 
-    /module {
-        % cw row col shape
-        4 -1 roll
-        (00000000) 8 string copy dup 3 -1 roll 2 8 string cvrs
-        dup length 8 exch sub exch putinterval
-        7 -1 0 {1 index exch get 48 sub exch} for pop
+    /mmat mrows mcols mul string def  % Holds "0" and "1", and NUL where not yet placed
+
+    /bits 9 string def  % A marker bit, then the codeword
+    /bits12  bits 1 2 getinterval def
+    /bits345 bits 3 3 getinterval def
+    /bits678 bits 6 3 getinterval def
+
+    /module {  % cw row col shape -> row col
+        4 -1 roll 256 add 2 bits cvrs pop
+        8 -1 1 {bits exch get} for
         11 -3 roll
-        % 1 2 4 8 16 32 64 128 row col shape
         {  % Place each bit of the codeword in the shape, MSB first
             exec
             1 index 0 lt {
@@ -1243,40 +1246,44 @@ begin
         } forall
     } def
 
-    /mmat [ mrows mcols mul {-1} repeat ] def
+    /place {  % cw row col -> row col, unless the module at row and col is already placed
+        2 copy exch mcols mul add mmat 1 index get 0 ne { pop } {
+            2 index 2 ge 2 index 2 ge and {                          % The shape lies within the matrix
+                4 -1 roll 256 add 2 bits cvrs pop
+                mcols 1 add 2 mul sub mmat 1 index bits12 putinterval
+                mcols add mmat 1 index bits345 putinterval
+                mcols add mmat exch bits678 putinterval
+            } {
+                pop //datamatrix.dmn module
+            } ifelse
+        } ifelse
+    } def
+
     cws length 1 sub -1 0 {cws exch get} for  % Reverse cws onto stack
     4 0  % Starting row and column
     { % loop
         2 copy 0 eq exch mrows eq and {
-            //datamatrix.dmc1 module exec
+            //datamatrix.dmc1 module
         } if
         2 copy 0 eq exch mrows 2 sub eq and mcols 4 mod 0 ne and {
-            //datamatrix.dmc2 module exec
+            //datamatrix.dmc2 module
         } if
         2 copy 0 eq exch mrows 2 sub eq and mcols 8 mod 4 eq and {
-            //datamatrix.dmc3 module exec
+            //datamatrix.dmc3 module
         } if
         2 copy 2 eq exch mrows 4 add eq and mcols 8 mod 0 eq and {
-            //datamatrix.dmc4 module exec
+            //datamatrix.dmc4 module
         } if
 
         { % loop for sweeping upwards
-            2 copy 0 ge exch mrows lt and {
-                2 copy exch mcols mul add mmat exch get -1 eq {
-                    //datamatrix.dmn module exec
-                } if
-            } if
+            2 copy 0 ge exch mrows lt and {place} if
             2 add exch 2 sub exch
             2 copy mcols lt exch 0 ge and not {exit} if
         } loop
         3 add exch 1 add exch
 
         { % loop for sweeping downwards
-            2 copy mcols lt exch 0 ge and {
-                2 copy exch mcols mul add mmat exch get -1 eq {
-                    //datamatrix.dmn module exec
-                } if
-            } if
+            2 copy mcols lt exch 0 ge and {place} if
             2 sub exch 2 add exch
             2 copy 0 ge exch mrows lt and not {exit} if
         } loop
@@ -1289,31 +1296,34 @@ begin
     %
     % Set checker pattern if required
     %
-    mmat mrows mcols mul 1 sub get -1 eq {
-        mmat mrows mcols 1 sub mul 2 sub [1 0] putinterval
-        mmat mrows mcols mul 2 sub [0 1] putinterval
+    mmat mrows mcols mul 1 sub get 0 eq {
+        mmat mrows mcols 1 sub mul 2 sub (10) putinterval
+        mmat mrows mcols mul 2 sub (01) putinterval
     } if
 
     %
     % Place the modules onto a pixel map between alignment patterns
     %
     /pixs rows cols mul array def
-    /cwpos 0 def
+    /mpos 0 def
     0 1 rows 1 sub {
         /i exch def
-        i rrows 2 add mod 0 eq { pixs i cols mul [ cols 2 idiv {1 0} repeat ] putinterval } if
-        i rrows 2 add mod rrows 1 add eq { pixs i cols mul [ cols {1} repeat ] putinterval } if
-        i rrows 2 add mod 0 ne i rrows 2 add mod rrows 1 add ne and {
-            0 1 cols 1 sub {
-                /j exch def
-                j rcols 2 add mod 0 eq { pixs i cols mul j add 1 put } if
-                j rcols 2 add mod rcols 1 add eq { pixs i cols mul j add i 2 mod put } if
-                j rcols 2 add mod 0 ne j rcols 2 add mod rcols 1 add ne and {
-                    pixs i cols mul j add mmat cwpos get put
-                    /cwpos cwpos 1 add def
-                } if
-            } for
-        } if
+        pixs i cols mul [
+            i rrows 2 add mod dup 0 eq {
+                pop cols 2 idiv {1 0} repeat
+            } {
+                rrows 1 add eq {
+                    cols {1} repeat
+                } {
+                    regv {
+                        1
+                        mmat mpos rcols getinterval {48 sub} forall
+                        i 2 mod
+                        /mpos mpos rcols add def
+                    } repeat
+                } ifelse
+            } ifelse
+        ] putinterval
     } for
 
     (matrix.layout) //datamatrix.after exec
