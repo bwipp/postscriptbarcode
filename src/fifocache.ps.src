@@ -41,7 +41,7 @@ begin
 
 /fifocache.fetch {
 
-    11 dict begin  % Also holds what the generator defines, coeffs for the Reed-Solomon caches
+    12 dict begin  % Also holds what the generator defines, coeffs for the Reed-Solomon caches
 
     /self exch def
     /cardfn exch def
@@ -66,10 +66,11 @@ begin
         %
         % Generate result in global VM
         %
-        currentglobal
+        /vmmode currentglobal def
         true setglobal
 
-        genfn exec /result exch def
+        { genfn exec } stopped { vmmode setglobal end stop } if
+        /result exch def
         result cardfn exec /card exch def  % Cardinality of the result
 
         card limit le {
@@ -106,7 +107,7 @@ begin
 
         } if
 
-        setglobal
+        vmmode setglobal
 
         result
 

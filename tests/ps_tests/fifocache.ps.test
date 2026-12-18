@@ -71,3 +71,32 @@
 % Should not be cached - generates fresh each time
 { (toobig) { [99 99 99 99 99 99 99 99 99 99] } { length } tinycache /fetch get exec }
 [99 99 99 99 99 99 99 99 99 99] isEqual
+
+
+%
+% A generator that raises an error: the error propagates with the dictionary
+% stack and the allocation mode as they were, and nothing is cached
+%
+/errcache 10 100 fifocache exec def
+
+/errstate {  % genfn => [ stopped dictstack-kept allocation-mode-kept ]
+    countdictstack currentglobal 3 -1 roll
+    { (bad) exch { length } errcache /fetch get exec } stopped
+    3 1 roll currentglobal eq exch countdictstack eq exch
+    3 array astore
+} def
+
+{ { stop } errstate } [ true true true ] isEqual
+
+{ (bad) { [7 8 9] } { length } errcache /fetch get exec }
+[7 8 9] isEqual
+
+% the allocation mode is also kept when it is global, the cache and its
+% procedures then being in global VM
+{
+    currentglobal true setglobal
+    /gerrcache 10 100 fifocache exec def
+    ({ /bad { stop } { length } gerrcache /fetch get exec } stopped currentglobal) cvx exec
+    3 -1 roll setglobal
+    2 array astore
+} [ true true ] isEqual
