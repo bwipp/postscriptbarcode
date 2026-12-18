@@ -62,9 +62,24 @@ image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgi
 
 === Input Processing
 
+==== Data and its interpretation
+
+The data field gives the message that the symbol carries: data characters, which are byte values, and any non-data characters, such as function characters, macros and Extended Channel Interpretations (ECIs), which are given with the <<_parsefnc,parsefnc>> option.
+
+A reader decodes the symbol and transmits the message to the host according to the transfer protocol of the symbology's specification. Non-data characters have no byte values and are never transmitted directly. Instead they act on the transmitted message:
+
+* Flag characters are signalled by the symbology identifier, a prefix such as `++]++C1` that the reader transmits before the data. For example, FNC1 in first position indicates GS1 data and FNC1 in second position indicates data in a format identified by an AIM application indicator. A symbol containing FNC3 programs the reader, which transmits nothing.
+* Formatting characters change the transmitted data. For example, FNC1 as a field separator is transmitted as GS (ASCII 29), FNC4 in Code 128 raises the value of the next data character by 128, and a macro character in Data Matrix wraps the message in a header and trailer.
+
+Without ECIs, the reader transmits in the Basic Channel: the data characters as bytes, which the receiving application interprets according to the default interpretation of the symbology, usually ISO/IEC 8859-1, which each symbology page states.
+
+An ECI changes the interpretation of the data characters that follow it. A reader transmits a symbol containing an ECI in the Extended Channel: the symbology identifier signals its use, each ECI is transmitted as a backslash followed by its six-digit number, e.g. `++\++000026`, and each backslash among the data characters is transmitted doubled. The receiving application must reverse this escaping to recover the data and the interpretation of each part of it. Readers that are not enabled to transmit symbology identifiers do not transmit such symbols.
+
+The encoder does not convert between character encodings. The data characters must be the bytes of the message in the encoding of its interpretation: the default interpretation, the interpretation of an ECI, such as UTF-8 for `^ECI000026`, or one that an application standard requires.
+
 ==== parse
 
-In supporting barcode symbologies, when the _parse_ option is specified, any instances of `^NNN` in the data field are replaced with their equivalent ASCII value, useful for specifying unprintable characters.
+In supporting barcode symbologies, when the _parse_ option is specified, any instances of `^NNN` in the data field are replaced with their equivalent byte value, useful for specifying unprintable characters.
 
 Additionally, control character names can be used to specify equivalent ASCII values, as follows:
 

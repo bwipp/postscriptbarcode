@@ -67,5 +67,73 @@ the AI data:</p>
 <pre><code>Data:    ^FNC1095212345432131710010110123ABC^GS211234567890
 Options: parse parsefnc
 Encoder: datamatrix</code></pre>
+<h3 id="gs1-digital-link-uris">GS1 Digital Link URIs</h3>
+<p><a href="bwipp-symbologies.html#gs1-digital-link-qr-code">GS1 Digital
+Link QR Code</a> and <a href="bwipp-symbologies.html#gs1-digital-link-data-matrix">GS1 Digital
+Link Data Matrix</a> take a GS1 Digital Link URI as their data: the
+identifiers of the <a href="#gs1-application-identifier-standard-format">GS1 Application
+Identifier standard format</a>, written as a web address that a phone
+can open.</p>
+<p>A GS1 Digital Link URI is made up of:</p>
+<ul>
+<li>A scheme of <code>http://</code> or <code>https://</code>, in lower
+or upper case.</li>
+<li>A domain, optionally followed by path elements of its own.
+<code>id.gs1.org</code> is GS1&#39;s resolver.</li>
+<li>A primary key: a key&#39;s Application Identifier and value as path
+elements, such as <code>/01/09521234543213</code> for a GTIN.</li>
+<li>Any key qualifiers of that primary key as further path elements, in
+the order that the standard gives for that key, such as
+<code>/10/ABC123</code> for a batch.</li>
+<li>Any data attributes as a query string, such as
+<code>?17=261231</code> for an expiration date.</li>
+</ul>
+<p>Characters that a URI cannot carry are percent-encoded, such as
+<code>%2d</code> for a hyphen.</p>
+<p>The structure is defined in the <a href="https://ref.gs1.org/standards/digital-link/uri-syntax/">GS1
+Digital Link Standard: URI Syntax</a>.</p>
+<h4 id="examples">Examples</h4>
+<p>GTIN <em>09521234543213</em>:</p>
+<pre><code>https://id.gs1.org/01/09521234543213</code></pre>
+<p>GTIN <em>09521234543213</em>; Batch <em>ABC123</em>; Serial
+<em>12345</em>:</p>
+<pre><code>https://id.gs1.org/01/09521234543213/10/ABC123/21/12345</code></pre>
+<p>GTIN <em>09521234543213</em>; Batch <em>ABC123</em>; Expiration Date
+<em>31 December 2026</em>:</p>
+<pre><code>https://id.gs1.org/01/09521234543213/10/ABC123?17=261231</code></pre>
+<p>SSCC <em>106141411234567897</em>:</p>
+<pre><code>https://id.gs1.org/00/106141411234567897</code></pre>
+<p>GTIN <em>09521234543213</em> under a domain and path of the brand&#39;s
+own:</p>
+<pre><code>https://example.com/products/01/09521234543213</code></pre>
+<p>GTIN <em>09521234543213</em>; Consumer Product Variant
+<em>ABC-123</em>; Internal <em>XYZ/987</em>, with percent-encoding:</p>
+<pre><code>https://id.gs1.org/01/09521234543213/22/ABC%2d123?99=XYZ%2f987</code></pre>
+<h4 id="gs1-digital-link-uri-linting">GS1 Digital Link URI Linting</h4>
+<p>The structure of the URI is always checked. Input is refused if:</p>
+<ul>
+<li>The scheme is not <code>http://</code>, <code>https://</code>,
+<code>HTTP://</code> or <code>HTTPS://</code>.</li>
+<li>There is no domain or path.</li>
+<li>The path does not contain a valid primary key.</li>
+<li>The Application Identifiers in the path are not a valid key and
+qualifier sequence for the key, such as a serial before a batch.</li>
+<li>A percent-encoded character is not valid.</li>
+<li>A key qualifier appears in the query string rather than the
+path.</li>
+</ul>
+<p>Unless the <strong>dontlint</strong> option is given, the following
+are also checked:</p>
+<ul>
+<li>Each Application Identifier in the query string must be a valid GS1
+Digital Link data attribute.</li>
+<li>Each value must meet the structural rules for its Application
+Identifier, as given in the <a href="https://github.com/gs1/gs1-syntax-dictionary">GS1 Barcode Syntax
+Dictionary</a>, such as a correct check digit or a valid date. The
+Application Identifier definitions are provided in the <a href="https://ref.gs1.org/standards/genspecs/">GS1 General
+Specifications</a>.</li>
+<li>Application Identifiers that are mutually exclusive are refused,
+such as (01) and (37).</li>
+</ul>
 </body>
 </html>
