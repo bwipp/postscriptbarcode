@@ -560,9 +560,11 @@ def
 >> readonly def
 
 %
-% Five light lines that precede a symbol for mask evaluation, having words h x d o n t
+% Light lines that precede a symbol for mask evaluation, having words h x d o n t,
+% as many as the rules look back
 %
-/qrcode.evalpad [ 5 { 0 0 0 0 -1 0 } repeat ] readonly def
+/qrcode.evalpadlines 12 def
+/qrcode.evalpad [ //qrcode.evalpadlines { 0 0 0 0 -1 0 } repeat ] readonly def
 
 %
 % BCH remainder after division in GF(2)
@@ -1857,11 +1859,10 @@ def
     % is kept by addhit and is scored by evalhits once the lanes are scanned.
     %
     /tally {  % word score -> -
-        exch 3 {
-            tallies 1 index 255 and 2 copy get 4 index add put    % score word
-            -8 bitshift
-        } repeat
-        pop pop
+        exch                                                             % score word
+        tallies 1 index 255 and 2 copy get 4 index add put
+        tallies 1 index -8 bitshift 255 and 2 copy get 4 index add put
+        tallies exch -16 bitshift 2 copy get 4 -1 roll add put
     } def
 
     /evalline {  % h x d -> h x d o n t
@@ -1885,13 +1886,21 @@ def
         3 index 14 index or 20 index or not         % d(p), n(p-2) and n(p-3) clear
         10 index and                                % d(p-1)
         17 index and                                % x(p-2) dark
-        dup 0 ne { 2 addhit } { pop } ifelse
+        dup 0 ne {
+            % Kept only where 2:2:6 precedes the light modules, or 9 or more dark for a larger multiple
+            53 index 60 index or not                % x(p-8) and x(p-9) light
+            66 index and 72 index and               % x(p-10) and x(p-11) dark
+            78 index not and                        % x(p-12) light
+            54 index 61 index and 67 index and      % x(p-8), x(p-9) and x(p-10) dark
+            or and
+            dup 0 ne { 2 addhit } { pop } ifelse
+        } { pop } ifelse
 
     } def
 
     % Keep a pattern for evalhits, which must see the lines that follow
     /addhit {  % word mult -> -
-        counttomark 2 sub 6 idiv 6 sub 3 array astore    % [ word mult line ]
+        counttomark 2 sub 6 idiv //qrcode.evalpadlines sub 1 sub 3 array astore    % [ word mult line ]
         hits numhits 3 -1 roll put
         /numhits numhits 1 add def
     } def
@@ -1942,7 +1951,7 @@ def
 
     % Modules of a line, with those beyond the symbol being light
     /lineat {  % line -> x
-        dup 0 lt 1 index cols ge or { pop 0 } { 5 add 6 mul 1 add lines exch get } ifelse
+        dup 0 lt 1 index cols ge or { pop 0 } { //qrcode.evalpadlines add 6 mul 1 add lines exch get } ifelse
     } def
 
     % Score a multiple of 1:1:3:1:1 ending before endline that is next to 4 light modules
@@ -1958,11 +1967,10 @@ def
         7 -1 0 {
             /half 1 3 -1 roll bitshift def
             0 1 index half half getinterval {add} forall exch        % ... total tallies
-            0 1 half 1 sub {
-                2 copy half add get                                  % ... tallies i upper
+            0 1 index half half getinterval {                        % ... tallies i upper
                 2 index 2 index 2 copy get 4 -1 roll add put
-                pop
-            } for
+                1 add
+            } forall pop
         } for
         pop ]
     } def
