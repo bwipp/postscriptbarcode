@@ -125,6 +125,30 @@ begin
 /datamatrix.encfuncs [ /encA /encCTX /encCTX /encCTX /encE /encB ] readonly def
 
 %
+% Look-ahead costs are in twelfths of a codeword so that the halves, thirds
+% and quarters of ISO/IEC 16022 Annex P are whole
+%
+/datamatrix.cw 12 def
+/datamatrix.cwround //datamatrix.cw 1 sub def                     % Added to round up to a whole codeword
+/datamatrix.cost { exch //datamatrix.cw mul exch idiv } bind def  % num den -> cost of num/den codewords
+
+%
+% Costs at the start of a look-ahead from each mode, of ASCII, C40, Text, X12,
+% EDIFACT and Base 256. They are given in quarters of a codeword: none for the
+% mode itself, 1 from ASCII and otherwise 2, and a further quarter for Base 256.
+%
+/datamatrix.lookinit [
+    [
+        [ 0 4 4 4 4 5 ]
+        [ 4 0 8 8 8 9 ]
+        [ 4 8 0 8 8 9 ]
+        [ 4 8 8 0 8 9 ]
+        [ 4 8 8 8 0 9 ]
+        [ 4 8 8 8 8 0 ]
+    ] { [ exch { 4 //datamatrix.cost exec } forall ] readonly } forall
+] readonly def
+
+%
 % Codeword placement patterns
 %
 /datamatrix.dmn [
@@ -305,6 +329,31 @@ begin
     /encvals [ Avals Cvals Tvals Xvals Evals Bvals ] readonly def
 
     %
+    % The costs in codewords that each byte adds in a look-ahead, with those
+    % of a non-data character at 256:
+    %
+    %   ASCII     1/2 for a digit, otherwise 1, or 2 for extended ASCII, the
+    %             cost so far being first rounded up to a whole codeword
+    %   C40/Text  2/3 for a native character, otherwise 4/3, or 8/3
+    %   X12       2/3 for a native character, otherwise 10/3, or 13/3
+    %   EDIFACT   3/4 for a native character, otherwise 13/4, or 17/4
+    %   Base 256  1, or 4 for a non-data character
+    %
+    /lookinc [
+        0 1 256 {  % char
+            dup 127 gt 1 index 256 ne and  % Extended ASCII
+            [ 3 1 roll
+                1 index 48 ge 2 index 57 le and {1 2} {dup {2 1} {1 1} ifelse} ifelse //datamatrix.cost exec 3 1 roll
+                CNvals 2 index known {2 3} {dup { 8 3} { 4 3} ifelse} ifelse //datamatrix.cost exec 3 1 roll
+                TNvals 2 index known {2 3} {dup { 8 3} { 4 3} ifelse} ifelse //datamatrix.cost exec 3 1 roll
+                Xvals  2 index known {2 3} {dup {13 3} {10 3} ifelse} ifelse //datamatrix.cost exec 3 1 roll
+                Evals  2 index known {3 4} {dup {17 4} {13 4} ifelse} ifelse //datamatrix.cost exec 3 1 roll
+                pop 256 eq {4 1} {1 1} ifelse //datamatrix.cost exec
+            ] readonly
+        } for
+    ] readonly def
+
+    %
     % Calculate the Reed-Solomon log and anti-log tables for GF(256) with
     % prime polynomial 301, the anti-log table spanning two periods so that
     % log-sums resolve without a modulo reduction
@@ -383,7 +432,7 @@ begin
 
 /datamatrix {
 
-    129 dict begin
+    129 dict begin  % 117 entries
     {
 
     (input.processoptions) //datamatrix.before exec
@@ -691,88 +740,88 @@ begin
 
         c40headerlength msglen gt { /c40headerlength msglen def } if  % Make sure it's bounded as may increment
 
-        /numD      [ msglen {0} repeat 0 ] def
-        /nextXterm [ msglen {0} repeat 9999 ] def
-        /nextNonX  [ msglen {0} repeat 9999 ] def
-        /isECI     [ msglen {false} repeat false ] def
-        msglen 1 sub -1 0 {
-            /i exch def
-            /barchar msg i get def
-            barchar 48 ge barchar 57 le and {
-                numD i numD i 1 add get 1 add put
-            } if
-            barchar 13 eq barchar 42 eq or barchar 62 eq or {
-                nextXterm i 0 put
-            } {
-                nextXterm i nextXterm i 1 add get 1 add put
-            } ifelse
-            Xvals barchar known not {
-                nextNonX i 0 put
-            } {
-                nextNonX i nextNonX i 1 add get 1 add put
-            } ifelse
-            isECI i barchar -1000000 le put
+        /numD      msglen 1 add array def  numD      msglen 0 put
+        /isECI     msglen 1 add array def  isECI     msglen false put
+        msglen 1 sub -1 0 {  % i
+            msg 1 index get  % i char
+            numD 2 index 2 index dup 48 ge exch 57 le and {
+                numD 1 index 1 add get 1 add
+            } {0} ifelse put
+            isECI 3 1 roll -1000000 le put
         } for
-        /nextXterm [nextXterm {dup 10000 gt {pop 10000} if} forall] def
-        /nextNonX  [nextNonX  {dup 10000 gt {pop 10000} if} forall] def
-
-        /isD  {char 48 ge char 57 le and} def
-        /isC  {CNvals char known} def
-        /isT  {TNvals char known} def
-        /isX  {Xvals char known} def
-        /isE  {Evals char known} def
-        /isEA {char 127 gt} def
-        /isFN {char 0 lt} def
-        /XtermFirst {dup nextXterm exch get exch nextNonX exch get lt} def
 
         %
-        % Scores are in twelfths so that the halves, thirds and quarters of
-        % ISO/IEC 16022 Annex P accumulate exactly; the mode choice must not
-        % depend on the interpreter's real number precision
+        % Whether an X12 terminator is met from a position before any
+        % character that X12 lacks. The answer holds up to the character
+        % that decides it, for which the search is not repeated.
+        %
+        /xtfrom 0 def  /xtto -1 def
+        /XtermFirst {  % pos -> bool
+            dup xtfrom lt 1 index xtto gt or {
+                /xtfrom 1 index def  /xtto msglen def  /xtis false def
+                1 msglen 1 sub {
+                    msg 1 index get
+                    dup 13 eq 1 index 42 eq or 1 index 62 eq or {
+                        pop /xtto exch def  /xtis true def  exit
+                    } if
+                    Xvals exch known not {/xtto exch def exit} if
+                    pop
+                } for
+            } {pop} ifelse
+            xtis
+        } def
+
+        %
+        % The mode to continue in, by the look-ahead of ISO/IEC 16022 Annex P.
+        % Costs are whole numbers so that the mode choice does not depend on
+        % the interpreter's real number precision. They are accumulated on
+        % the stack and named only where they are compared, a mode being
+        % chosen once it is a codeword cheaper than the others.
         %
         /lookup {
-            /ac 12 def /cc 24 def /tc 24 def /xc 24 def /ec 24 def /bc 27 def
-            mode //datamatrix.A eq {/ac 0 def /cc 12 def /tc 12 def /xc 12 def /ec 12 def /bc 15 def} if
-            mode //datamatrix.C eq {/cc 0 def} if
-            mode //datamatrix.T eq {/tc 0 def} if
-            mode //datamatrix.X eq {/xc 0 def} if
-            mode //datamatrix.E eq {/ec 0 def} if
-            mode //datamatrix.B eq {/bc 0 def} if
-            1 {  % common exit
+            1 {  % Common exit
                 isECI i get {//datamatrix.A exit} if  % ECI only in ASCII
                 i c40headerlength lt {//datamatrix.C exit} if  % C40 only for c40headerlength characters
-                /isfnc1 msg i get //datamatrix.fnc1 eq def
-                /k 0 def {  % loop
-                    i k add msglen eq {
-                        [/ac /cc /tc /xc /ec /bc] {dup load 11 add 12 idiv 12 mul def} forall
-                        true [   cc tc xc ec bc] {ac exch le and} forall {//datamatrix.A exit} if
-                        true [ac cc tc xc ec   ] {bc exch lt and} forall {isfnc1 {//datamatrix.A} {//datamatrix.B} ifelse exit} if
-                        true [ac cc tc xc    bc] {ec exch lt and} forall {//datamatrix.E exit} if
-                        true [ac cc    xc ec bc] {tc exch lt and} forall {//datamatrix.T exit} if
-                        true [ac cc tc    ec bc] {xc exch lt and} forall {//datamatrix.X exit} if
+                //datamatrix.lookinit mode get aload pop  % ac cc tc xc ec bc
+                i 1 msglen {  % ac cc tc xc ec bc p
+                    dup msglen eq {
+                        7 copy pop 6 {6 -1 roll //datamatrix.cwround add //datamatrix.cw idiv //datamatrix.cw mul} repeat
+                        /bc exch def /ec exch def /xc exch def /tc exch def /cc exch def /ac exch def
+                        ac cc le ac tc le and ac xc le and ac ec le and ac bc le and {//datamatrix.A exit} if
+                        bc ac lt bc cc lt and bc tc lt and bc xc lt and bc ec lt and {
+                            msg i get //datamatrix.fnc1 eq {//datamatrix.A} {//datamatrix.B} ifelse exit
+                        } if
+                        ec ac lt ec cc lt and ec tc lt and ec xc lt and ec bc lt and {//datamatrix.E exit} if
+                        tc ac lt tc cc lt and tc xc lt and tc ec lt and tc bc lt and {//datamatrix.T exit} if
+                        xc ac lt xc cc lt and xc tc lt and xc ec lt and xc bc lt and {//datamatrix.X exit} if
                         //datamatrix.C exit
                     } if
-                    /char msg i k add get def
-                    /ac ac isD {6 add} {11 add 12 idiv 12 mul isEA {24 add} {12 add} ifelse} ifelse def
-                    /cc cc isC {8 add} {isEA {32 add} {16 add} ifelse} ifelse def
-                    /tc tc isT {8 add} {isEA {32 add} {16 add} ifelse} ifelse def
-                    /xc xc isX {8 add} {isEA {52 add} {40 add} ifelse} ifelse def
-                    /ec ec isE {9 add} {isEA {51 add} {39 add} ifelse} ifelse def
-                    /bc bc isFN {48 add} {12 add} ifelse def
-                    k 4 ge {
-                        true [   cc tc xc ec bc] {ac 12 add exch le and} forall {//datamatrix.A exit} if
-                        bc 12 add ac le {isfnc1 {//datamatrix.A} {//datamatrix.B} ifelse exit} if
-                        true [   cc tc xc ec   ] {bc 12 add exch lt and} forall {isfnc1 {//datamatrix.A} {//datamatrix.B} ifelse exit} if
-                        true [ac cc tc xc    bc] {ec 12 add exch lt and} forall {//datamatrix.E exit} if
-                        true [ac cc    xc ec bc] {tc 12 add exch lt and} forall {//datamatrix.T exit} if
-                        true [ac cc tc    ec bc] {xc 12 add exch lt and} forall {//datamatrix.X exit} if
-                        true [ac    tc    ec bc] {cc 12 add exch lt and} forall {
+                    lookinc msg 2 index get dup 0 lt {pop 256} if get  % ... p inc
+                    8 -1 roll 1 index 0 get dup //datamatrix.cw ge {exch //datamatrix.cwround add //datamatrix.cw idiv //datamatrix.cw mul exch} if add
+                    8 -1 roll 2 index 1 get add
+                    8 -1 roll 3 index 2 get add
+                    8 -1 roll 4 index 3 get add
+                    8 -1 roll 5 index 4 get add
+                    8 -1 roll 6 index 5 get add
+                    8 -2 roll pop  % ac cc tc xc ec bc p
+                    dup i sub 4 ge {
+                        7 copy pop
+                        /bc exch def /ec exch def /xc exch def /tc exch def /cc exch def /ac exch def
+                        ac //datamatrix.cw add dup cc le exch dup tc le exch dup xc le exch dup ec le exch bc le and and and and {//datamatrix.A exit} if
+                        bc //datamatrix.cw add dup ac le exch dup cc lt exch dup tc lt exch dup xc lt exch ec lt and and and or {
+                            msg i get //datamatrix.fnc1 eq {//datamatrix.A} {//datamatrix.B} ifelse exit
+                        } if
+                        ec //datamatrix.cw add dup ac lt exch dup cc lt exch dup tc lt exch dup xc lt exch bc lt and and and and {//datamatrix.E exit} if
+                        tc //datamatrix.cw add dup ac lt exch dup cc lt exch dup xc lt exch dup ec lt exch bc lt and and and and {//datamatrix.T exit} if
+                        xc //datamatrix.cw add dup ac lt exch dup cc lt exch dup tc lt exch dup ec lt exch bc lt and and and and {//datamatrix.X exit} if
+                        cc //datamatrix.cw add dup ac lt exch dup tc lt exch dup ec lt exch bc lt and and and {
                             cc xc lt {//datamatrix.C exit} if
-                            cc xc eq {i k add 1 add XtermFirst {//datamatrix.X exit} {//datamatrix.C exit} ifelse} if
+                            cc xc eq {dup 1 add XtermFirst {//datamatrix.X} {//datamatrix.C} ifelse exit} if
                         } if
                     } if
-                    /k k 1 add def
-                } loop
+                    pop
+                } for
+                8 1 roll pop pop pop pop pop pop pop
             } repeat
         } def
 
