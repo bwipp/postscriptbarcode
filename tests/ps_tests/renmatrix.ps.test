@@ -1048,3 +1048,20 @@
 { 0 0 moveto << /ren /renmatrix /pixs [1] /pixx 1 /pixy 1 /opt << /inkspread (x) >> >> renmatrix } /bwipp.invalidOptionType isError
 { 0 0 moveto << /ren /renmatrix /pixs [1] /pixx 1 /pixy 1 /text2 (A) /text2xalign /invalid /opt << >> >> renmatrix } /bwipp.extratextBadxalign isError
 { 0 0 moveto << /ren /renmatrix /pixs [1] /pixx 1 /pixy 1 /opt << /text2 (A) /text2xalign /invalid >> >> renmatrix } /bwipp.extratextBadxalign isError
+
+
+%
+% A bitmap that exceeds the implementation limits of an interpreter is refused
+% with the graphics state restored, and is otherwise rendered
+%
+{
+    gsave 1.5 setlinewidth
+    gsave 2 setlinewidth
+    {
+        0 0 moveto
+        << /ren /renmatrix /pixs [ 255 255 mul { 0 } repeat ] /pixx 255 /pixy 255 /opt << >> >> renmatrix
+    } stopped { $error /errorname get $error /errorname () put $error /errorinfo () put } { /bwipp.renmatrixBitmapTooLarge } ifelse
+    grestore currentlinewidth
+    grestore
+    2 array astore
+} [ /bwipp.renmatrixBitmapTooLarge 1.5 ] isEqual
