@@ -434,3 +434,24 @@ false {
 (TEST) (version=R7x42 dontdraw) /bwipp.qrcodeInvalidRMQRversion er_tmpl
 (TEST) (version=R99x99 dontdraw) /bwipp.qrcodeInvalidRMQRversion er_tmpl
 (TEST) (version=R7x43 eclevel=Q dontdraw) /bwipp.qrcodeNoValidSymbol er_tmpl
+
+% In FNC1 mode a literal % is %% in an Alphanumeric segment and % in a Byte segment
+(^FNC1AB%CD) (parsefnc version=R7x43 fixedeclevel debugbitseqs) 7 [
+    (101)            % FNC1 in first position
+    (010)            % A mode
+    (110)            % Char count: 6
+    (00111001101)    % AB: 10*45+11 = 461
+    (11011010100)    % %%: 38*45+38 = 1748
+    (01000101001)    % CD: 12*45+13 = 553
+] bitseqs_tmpl
+
+(^FNC1ab%cd) (parsefnc version=R7x59 fixedeclevel debugbitseqs) 8 [
+    (101)            % FNC1 in first position
+    (011)            % B mode
+    (0101)           % Char count: 5
+    (01100001)       % a
+    (01100010)       % b
+    (00100101)       % %
+    (01100011)       % c
+    (01100100)       % d
+] bitseqs_tmpl

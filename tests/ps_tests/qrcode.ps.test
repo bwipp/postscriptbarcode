@@ -1160,3 +1160,124 @@
 { (^FNC1AB^FNC1%CD) (parsefnc fixedeclevel debugcws) qrcode } [84 6 65 66 29 37 67 68 0 236 17 236 17 236 17 236] debugIsEqual
 { (^FNC1AB^FNC1^FNC1CD) (parsefnc fixedeclevel debugcws) qrcode } [84 6 65 66 29 29 67 68 0 236 17 236 17 236 17 236] debugIsEqual
 { (^FNC1AB%^FNC1CD) (parsefnc fixedeclevel debugcws) qrcode } [82 3 156 221 169 174 141 0 236 17 236 17 236 17 236 17] debugIsEqual
+
+% A literal % is %% in an Alphanumeric segment and % in a Byte segment, in either FNC1 mode
+(^FNC1AB%CD) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0010)             % Alphanumeric mode
+    (000000110)        % Char count: 6
+    (00111001101)      % AB: 10*45+11 = 461
+    (11011010100)      % %%: 38*45+38 = 1748
+    (01000101001)      % CD: 12*45+13 = 553
+] bitseqs_tmpl
+
+(^FNC1AB%%CD) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0010)             % Alphanumeric mode
+    (000001000)        % Char count: 8
+    (00111001101)      % AB: 10*45+11 = 461
+    (11011010100)      % %%: 38*45+38 = 1748
+    (11011010100)      % %%: 38*45+38 = 1748
+    (01000101001)      % CD: 12*45+13 = 553
+] bitseqs_tmpl
+
+(^FNC1ab%%cd) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0100)             % Byte mode
+    (00000110)         % Char count: 6
+    (01100001)         % a
+    (01100010)         % b
+    (00100101)         % %
+    (00100101)         % %
+    (01100011)         % c
+    (01100100)         % d
+] bitseqs_tmpl
+
+(^FNC@TAB%CD) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (1001)             % FNC1 in second position
+    (10111000)         % AIM application indicator: T = 84+100
+    (0010)             % Alphanumeric mode
+    (000000110)        % Char count: 6
+    (00111001101)      % AB: 10*45+11 = 461
+    (11011010100)      % %%: 38*45+38 = 1748
+    (01000101001)      % CD: 12*45+13 = 553
+] bitseqs_tmpl
+
+(^FNC@Tab%cd) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (1001)             % FNC1 in second position
+    (10111000)         % AIM application indicator: T = 84+100
+    (0100)             % Byte mode
+    (00000101)         % Char count: 5
+    (01100001)         % a
+    (01100010)         % b
+    (00100101)         % %
+    (01100011)         % c
+    (01100100)         % d
+] bitseqs_tmpl
+
+% Each % is encoded for the segment that it lands in
+(^FNC1ABCDEFGHIJKL%abcdefgh%ijk) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0010)             % Alphanumeric mode
+    (000001110)        % Char count: 14
+    (00111001101)      % AB: 10*45+11 = 461
+    (01000101001)      % CD: 12*45+13 = 553
+    (01010000101)      % EF: 14*45+15 = 645
+    (01011100001)      % GH: 16*45+17 = 737
+    (01100111101)      % IJ: 18*45+19 = 829
+    (01110011001)      % KL: 20*45+21 = 921
+    (11011010100)      % %%: 38*45+38 = 1748
+    (0100)             % Byte mode
+    (00001100)         % Char count: 12
+    (01100001)         % a
+    (01100010)         % b
+    (01100011)         % c
+    (01100100)         % d
+    (01100101)         % e
+    (01100110)         % f
+    (01100111)         % g
+    (01101000)         % h
+    (00100101)         % %
+    (01101001)         % i
+    (01101010)         % j
+    (01101011)         % k
+] bitseqs_tmpl
+
+(^FNC1abc%ABCDEFGHIJKLMNOP%) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0100)             % Byte mode
+    (00000011)         % Char count: 3
+    (01100001)         % a
+    (01100010)         % b
+    (01100011)         % c
+    (0010)             % Alphanumeric mode
+    (000010100)        % Char count: 20
+    (11011010100)      % %%: 38*45+38 = 1748
+    (00111001101)      % AB: 10*45+11 = 461
+    (01000101001)      % CD: 12*45+13 = 553
+    (01010000101)      % EF: 14*45+15 = 645
+    (01011100001)      % GH: 16*45+17 = 737
+    (01100111101)      % IJ: 18*45+19 = 829
+    (01110011001)      % KL: 20*45+21 = 921
+    (01111110101)      % MN: 22*45+23 = 1013
+    (10001010001)      % OP: 24*45+25 = 1105
+    (11011010100)      % %%: 38*45+38 = 1748
+] bitseqs_tmpl
+
+(^FNC1%AB%) (parsefnc fixedeclevel debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0010)             % Alphanumeric mode
+    (000000110)        % Char count: 6
+    (11011010100)      % %%: 38*45+38 = 1748
+    (00111001101)      % AB: 10*45+11 = 461
+    (11011010100)      % %%: 38*45+38 = 1748
+] bitseqs_tmpl
+
+% Without FNC1 mode a % is not doubled
+(AB%CD) (fixedeclevel debugbitseqs) 0 [
+    (0010)             % Alphanumeric mode
+    (000000101)        % Char count: 5
+    (00111001101)      % AB: 10*45+11 = 461
+    (11010111010)      % %C: 38*45+12 = 1722
+    (001101)           % D: 13
+] bitseqs_tmpl

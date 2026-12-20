@@ -15,6 +15,26 @@
     isEqual
 } def
 
+/_bitseqsEqual {
+    % Stack: errorname errorinfo [vg (expected)]
+    aload pop 3 1 roll get
+    ne {/testError pstack quit} if
+    pop
+} bind def
+/bitseqsEqual { //_bitseqsEqual //_doTest exec } def
+
+% data opts vg [(seg1) (seg2) ...] bitseqs_tmpl
+/bitseqs_tmpl {
+    exch 4 1 roll                         % vg data opts [parts]
+    0 1 index {length add} forall string  % cs = concat(parts)
+    0 3 -1 roll { 3 copy putinterval length add } forall pop
+    4 -1 roll exch 2 array astore         % data opts [vg cs]
+    3 1 roll { 0 0 gs1qrcode }
+    dup 3 -1 roll 1 exch put
+    dup 3 -1 roll 0 exch put
+    exch bitseqsEqual
+} def
+
 (\(01\)09521234543213\(8200\)http://www.abc.net\(10\)ABCD1234\(410\)9501101020917) (dontdraw)
 [
     1 1 1 1 1 1 1 0 1 0 1 1 0 0 1 1 1 1 0 0 0 1 0 1 1 0 1 1 1 1 1 1 1
@@ -116,6 +136,52 @@
     1 0 0 0 0 0 1 0 0 0 0 1 1 1 1 1 1 0 0 1 0 0 0 1 0
     1 1 1 1 1 1 1 0 1 1 1 1 0 0 0 1 1 1 1 1 0 0 1 1 1
 ] eq_tmpl
+
+% A literal % is % in a Byte segment and %% in an Alphanumeric segment, and FNC1 is GS and % respectively
+(\(01\)09501101530003\(10\)a%b\(17\)271231) (debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0001)             % Numeric mode
+    (0000010010)       % Char count: 18
+    (0000001010)       % 010
+    (1110110110)       % 950
+    (0001101110)       % 110
+    (0010011001)       % 153
+    (0000000000)       % 000
+    (0100110110)       % 310
+    (0100)             % Byte mode
+    (00000100)         % Char count: 4
+    (01100001)         % a
+    (00100101)         % %
+    (01100010)         % b
+    (00011101)         % GS
+    (0001)             % Numeric mode
+    (0000001000)       % Char count: 8
+    (0010101100)       % 172
+    (1011001000)       % 712
+    (0011111)          % 31
+] bitseqs_tmpl
+
+(\(01\)09501101530003\(10\)AB%\(17\)271231) (debugbitseqs) 0 [
+    (0101)             % FNC1 in first position
+    (0001)             % Numeric mode
+    (0000010010)       % Char count: 18
+    (0000001010)       % 010
+    (1110110110)       % 950
+    (0001101110)       % 110
+    (0010011001)       % 153
+    (0000000000)       % 000
+    (0100110110)       % 310
+    (0010)             % Alphanumeric mode
+    (000000101)        % Char count: 5
+    (00111001101)      % AB: 10*45+11 = 461
+    (11011010100)      % %%: 38*45+38 = 1748
+    (100110)           % % (GS): 38
+    (0001)             % Numeric mode
+    (0000001000)       % Char count: 8
+    (0010101100)       % 172
+    (1011001000)       % 712
+    (0011111)          % 31
+] bitseqs_tmpl
 
 { 4001 string (dontdraw) gs1qrcode } /bwipp.gs1qrcodeinputTooLong isError
 
