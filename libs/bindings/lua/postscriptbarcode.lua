@@ -95,12 +95,33 @@ char *bwipp_emit_pshexstr_len(BWIPP *ctx, const char *str, size_t len);
 void bwipp_free(void *p);
 ]]
 
+-- The FFI resolves a symbol when it is first used, so an older library of
+-- the same soname would otherwise load and then fail at each call
+local symbols = {
+	"bwipp_load", "bwipp_load_ex", "bwipp_unload", "bwipp_get_version",
+	"bwipp_list_encoders", "bwipp_list_properties", "bwipp_get_property",
+	"bwipp_get_properties", "bwipp_list_families",
+	"bwipp_list_family_members", "bwipp_emit_required_resources",
+	"bwipp_emit_all_resources", "bwipp_emit_exec_len",
+	"bwipp_emit_template_len", "bwipp_emit_pshexstr_len", "bwipp_free",
+}
+
+local function has_symbol(lib, name)
+	return lib[name] ~= nil
+end
+
 -- The soname pins the ABI that the declarations above describe
 local function load_library()
 	local errs = {}
 	for _, name in ipairs{"libpostscriptbarcode.so.1", "postscriptbarcode"} do
 		local ok, lib = pcall(ffi.load, name)
 		if ok then
+			for _, symbol in ipairs(symbols) do
+				if not pcall(has_symbol, lib, symbol) then
+					error("postscriptbarcode: the C library lacks "
+						.. symbol .. ": a newer libpostscriptbarcode is required", 2)
+				end
+			end
 			return lib
 		end
 		errs[#errs + 1] = lib
