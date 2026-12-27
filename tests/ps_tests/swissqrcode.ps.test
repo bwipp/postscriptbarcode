@@ -100,5 +100,13 @@
 { (SPC) (eclevel=M dontdraw) swissqrcode pop true } true isEqual
 { (SPC) (eclevel=Q dontdraw) swissqrcode } /bwipp.swissqrcodeBadEclevel isError
 
+% No ECI or function character is encoded: with parsefnc their escapes remain literal text
+{
+    (SPC^ECI000003) (parsefnc dontdraw) swissqrcode /pixs get
+} (SPC^ECI000003) (eclevel=M fixedeclevel dontdraw) /qrcode /uk.co.terryburton.bwipp findresource exec /pixs get isEqual
+{
+    (^FNC1SPC) (parsefnc dontdraw) swissqrcode /pixs get
+} (^FNC1SPC) (eclevel=M fixedeclevel dontdraw) /qrcode /uk.co.terryburton.bwipp findresource exec /pixs get isEqual
+
 % An error in the renderer restores the graphics state
 { gsave 1.5 setlinewidth gsave 2 setlinewidth { 0 0 moveto (SPC) (width=0.001) swissqrcode } stopped pop grestore currentlinewidth grestore } 1.5 isEqual
