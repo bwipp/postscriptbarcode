@@ -72,4 +72,14 @@ my $tmpl = $bwipp->emit_template(
 $lines = $tmpl=~tr/\n//;
 print "Template lines: $lines\n";
 
+# Data and options may contain zero bytes
+$bwipp->emit_pshexstr("A\0B") eq '<410042>'
+    or die "emit_pshexstr dropped a zero byte";
+$bwipp->emit_template('%dat %opt', 'qrcode', "A\0B", "a\0b")
+        eq '<410042> <610062>'
+    or die "emit_template dropped a zero byte";
+index($bwipp->emit_exec('qrcode', "A\0B", "a\0b"),
+        "<410042>\n<610062>\n") >= 0
+    or die "emit_exec dropped a zero byte";
+
 1;

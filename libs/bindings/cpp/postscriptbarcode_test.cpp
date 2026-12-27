@@ -365,6 +365,20 @@ static void test_emit_pshexstr(void) {
 	std::remove(MOCK_PS);
 }
 
+static void test_emit_zero_bytes(void) {
+	write_mock_ps(MOCK_PS, mock_ps);
+	bwipp::BWIPP ctx(bwipp::InitOpts{}.filename(MOCK_PS));
+	const std::string data("A\0B", 3), options("a\0b", 3);
+	TEST_CHECK(ctx.emit_pshexstr(data) == "<410042>");
+	TEST_CHECK(ctx.emit_pshexstr(std::string("\0", 1)) == "<00>");
+	TEST_CHECK(ctx.emit_template("%dat %opt", "encoder", data, options) ==
+	           "<410042> <610062>");
+	TEST_CHECK(ctx.emit_exec("encoder", data, options) ==
+	           "0 0 moveto\n<410042>\n<610062>\n<656E636F646572> cvn\n"
+	           "/uk.co.terryburton.bwipp findresource exec\n");
+	std::remove(MOCK_PS);
+}
+
 
 /* ========================================================================
  *  Integration tests with real barcode.ps
@@ -443,6 +457,7 @@ TEST_LIST = {
 	{ "emit_exec",                     test_emit_exec },
 	{ "emit_template",                 test_emit_template },
 	{ "emit_pshexstr",                 test_emit_pshexstr },
+	{ "emit_zero_bytes",               test_emit_zero_bytes },
 
 	/* Integration with real barcode.ps */
 	{ "real_list_encoders",            test_real_list_encoders },

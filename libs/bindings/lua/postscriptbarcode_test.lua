@@ -277,8 +277,15 @@ test("emit_pshexstr", function()
 	assert(ctx:emit_pshexstr("") == "<>")
 end)
 
-test("emit_pshexstr_stops_at_nul", function()
-	assert(mock():emit_pshexstr("AB\0CD") == "<4142>")
+test("emit_zero_bytes", function()
+	local ctx = mock()
+	assert(ctx:emit_pshexstr("A\0B") == "<410042>")
+	assert(ctx:emit_pshexstr("\0") == "<00>")
+	assert(ctx:emit_template("%dat %opt", "encoder", "A\0B", "a\0b") ==
+		"<410042> <610062>")
+	assert(ctx:emit_exec("encoder", "A\0B", "a\0b") ==
+		"0 0 moveto\n<410042>\n<610062>\n<656E636F646572> cvn\n" ..
+		"/uk.co.terryburton.bwipp findresource exec\n")
 end)
 
 test("emit_pshexstr_hexify_width", function()

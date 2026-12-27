@@ -30,6 +30,7 @@
  *
  */
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2339,6 +2340,252 @@ static void test_emit_exec_special_chars(void) {
 	remove(MOCK_PS);
 }
 
+/* Every byte value, including zero, in the data and in the options */
+static void test_emit_exec_len_all_byte_values(void) {
+	BWIPP *ctx;
+	bwipp_load_init_opts_t opts = { 0 };
+	char *out;
+	char input[256];
+	const char *hex_digits = "0123456789ABCDEF";
+	char expect[2 * (2 * 256 + 3) + 128];
+	char *p;
+	int i, j;
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	opts.struct_size = sizeof(opts);
+	opts.filename = MOCK_PS;
+	opts.hexify_width = UINT_MAX;
+	TEST_ASSERT((ctx = bwipp_load_ex(&opts)) != NULL);
+
+	for (i = 0; i < 256; i++)
+		input[i] = (char)i;
+
+	p = expect;
+	p += sprintf(p, "0 0 moveto\n");
+	for (j = 0; j < 2; j++) {
+		*p++ = '<';
+		for (i = 0; i < 256; i++) {
+			*p++ = hex_digits[(i >> 4) & 0xF];
+			*p++ = hex_digits[i & 0xF];
+		}
+		*p++ = '>';
+		*p++ = '\n';
+	}
+	sprintf(p, "<656E63> cvn\n/uk.co.terryburton.bwipp findresource exec\n");
+
+	TEST_CHECK((out = bwipp_emit_exec_len(ctx, "enc", input, sizeof(input),
+					      input, sizeof(input))) != NULL);
+	TEST_CHECK(strcmp(out, expect) == 0);
+	TEST_MSG("Got:\n[%s]\nExpected:\n[%s]", out, expect);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+/* The lengths bound the input: bytes beyond them are not read as data */
+static void test_emit_exec_len_bounds(void) {
+	BWIPP *ctx;
+	char *out;
+	const char *expect =
+		"0 0 moveto\n"
+		"<4100>\n"
+		"<>\n"
+		"<656E63> cvn\n"
+		"/uk.co.terryburton.bwipp findresource exec\n";
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_exec_len(ctx, "enc", "A\0BC", 2,
+					      "opt=1", 0)) != NULL);
+	TEST_CHECK(strcmp(out, expect) == 0);
+	TEST_MSG("Got:\n[%s]\nExpected:\n[%s]", out, expect);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+/* The NUL-terminated form stops at the first zero byte */
+static void test_emit_exec_stops_at_nul(void) {
+	BWIPP *ctx;
+	char *out;
+	const char *expect =
+		"0 0 moveto\n"
+		"<41>\n"
+		"<61>\n"
+		"<656E63> cvn\n"
+		"/uk.co.terryburton.bwipp findresource exec\n";
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_exec(ctx, "enc", "A\0B", "a\0b")) != NULL);
+	TEST_CHECK(strcmp(out, expect) == 0);
+	TEST_MSG("Got:\n[%s]\nExpected:\n[%s]", out, expect);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+
+/* ========================================================================
+ *  bwipp_emit_template
+ * ======================================================================== */
+
+static void test_emit_template_exact_output(void) {
+	BWIPP *ctx;
+	char *out;
+	const char *expect = "<414243> <6F70743D31> <656E63> cvn 100% %x";
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_template(ctx, "%dat %opt %enc 100%% %x",
+					      "enc", "ABC", "opt=1")) != NULL);
+	TEST_CHECK(strcmp(out, expect) == 0);
+	TEST_MSG("Got:\n[%s]\nExpected:\n[%s]", out, expect);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+static void test_emit_template_len_zero_bytes(void) {
+	BWIPP *ctx;
+	char *out;
+	const char *expect = "<410042> <00> <410042> <656E63> cvn";
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	/* Repeated substitutions carry the whole of the data each time */
+	TEST_CHECK((out = bwipp_emit_template_len(ctx, "%dat %opt %dat %enc",
+						  "enc", "A\0B", 3,
+						  "\0", 1)) != NULL);
+	TEST_CHECK(strcmp(out, expect) == 0);
+	TEST_MSG("Got:\n[%s]\nExpected:\n[%s]", out, expect);
+	bwipp_free(out);
+
+	/* Unused data and options are not read */
+	TEST_CHECK((out = bwipp_emit_template_len(ctx, "%enc", "enc",
+						  "", 0, "", 0)) != NULL);
+	TEST_CHECK(strcmp(out, "<656E63> cvn") == 0);
+	TEST_MSG("Got:\n[%s]", out);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+static void test_emit_template_stops_at_nul(void) {
+	BWIPP *ctx;
+	char *out;
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_template(ctx, "%dat %opt", "enc",
+					      "A\0B", "a\0b")) != NULL);
+	TEST_CHECK(strcmp(out, "<41> <61>") == 0);
+	TEST_MSG("Got:\n[%s]", out);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+
+/* ========================================================================
+ *  bwipp_emit_pshexstr
+ * ======================================================================== */
+
+static void test_emit_pshexstr_exact_output(void) {
+	BWIPP *ctx;
+	char *out;
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_pshexstr(ctx, "Hello")) != NULL);
+	TEST_CHECK(strcmp(out, "<48656C6C6F>") == 0);
+	TEST_MSG("Got: [%s]", out);
+	bwipp_free(out);
+
+	TEST_CHECK((out = bwipp_emit_pshexstr(ctx, "")) != NULL);
+	TEST_CHECK(strcmp(out, "<>") == 0);
+	TEST_MSG("Got: [%s]", out);
+	bwipp_free(out);
+
+	/* The NUL-terminated form stops at the first zero byte */
+	TEST_CHECK((out = bwipp_emit_pshexstr(ctx, "A\0B")) != NULL);
+	TEST_CHECK(strcmp(out, "<41>") == 0);
+	TEST_MSG("Got: [%s]", out);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+static void test_emit_pshexstr_len_zero_bytes(void) {
+	BWIPP *ctx;
+	char *out;
+	static const struct {
+		const char *in;
+		size_t len;
+		const char *expect;
+	} cases[] = {
+		{ "A\0B",     3, "<410042>" },
+		{ "\0",       1, "<00>" },
+		{ "\0\0\0",   3, "<000000>" },
+		{ "A\0",      2, "<4100>" },
+		{ "\0A",      2, "<0041>" },
+		{ "A\0B",     1, "<41>" },
+		{ "ABC",      2, "<4142>" },
+		{ "ABC",      0, "<>" },
+	};
+	size_t i;
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
+
+	for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+		TEST_CASE_("%u", (unsigned int)i);
+		TEST_CHECK((out = bwipp_emit_pshexstr_len(ctx, cases[i].in,
+						cases[i].len)) != NULL);
+		TEST_CHECK(strcmp(out, cases[i].expect) == 0);
+		TEST_MSG("Got: [%s] Expected: [%s]", out, cases[i].expect);
+		bwipp_free(out);
+	}
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
+/* Zero bytes count towards the line wrap as any other byte */
+static void test_emit_pshexstr_len_wrap(void) {
+	BWIPP *ctx;
+	bwipp_load_init_opts_t opts = { 0 };
+	char *out;
+
+	write_mock_ps(MOCK_PS, mock_ps);
+	opts.struct_size = sizeof(opts);
+	opts.filename = MOCK_PS;
+	opts.hexify_width = 8;
+	TEST_ASSERT((ctx = bwipp_load_ex(&opts)) != NULL);
+
+	TEST_CHECK((out = bwipp_emit_pshexstr_len(ctx, "\0\0\0\0\0\0\0",
+						  7)) != NULL);
+	TEST_CHECK(strcmp(out, "<00000000\n 000000>") == 0);
+	TEST_MSG("Got: [%s]", out);
+	bwipp_free(out);
+
+	bwipp_unload(ctx);
+	remove(MOCK_PS);
+}
+
 
 /* ========================================================================
  *  bwipp_free
@@ -2899,6 +3146,19 @@ TEST_LIST = {
 	{"emit_exec_hex_wrap_over",          test_emit_exec_hex_wrap_over_boundary},
 	{"emit_exec_hex_wrap_long",          test_emit_exec_hex_wrap_long_data},
 	{"emit_exec_special_chars",          test_emit_exec_special_chars},
+	{"emit_exec_len_all_byte_values",    test_emit_exec_len_all_byte_values},
+	{"emit_exec_len_bounds",             test_emit_exec_len_bounds},
+	{"emit_exec_stops_at_nul",           test_emit_exec_stops_at_nul},
+
+	/* Emit template */
+	{"emit_template_exact_output",       test_emit_template_exact_output},
+	{"emit_template_len_zero_bytes",     test_emit_template_len_zero_bytes},
+	{"emit_template_stops_at_nul",       test_emit_template_stops_at_nul},
+
+	/* Emit pshexstr */
+	{"emit_pshexstr_exact_output",       test_emit_pshexstr_exact_output},
+	{"emit_pshexstr_len_zero_bytes",     test_emit_pshexstr_len_zero_bytes},
+	{"emit_pshexstr_len_wrap",           test_emit_pshexstr_len_wrap},
 
 	/* Free */
 	{"free_null",                        test_free_null},

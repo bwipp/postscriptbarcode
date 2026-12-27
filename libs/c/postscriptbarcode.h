@@ -303,6 +303,26 @@ BWIPP_API char *bwipp_emit_exec(BWIPP *ctx, const char *barcode,
                                 const char *contents, const char *options);
 
 /**
+ * @brief Provide the PostScript code that invokes a barcode with given
+ *        parameters, whose contents and options may contain zero bytes.
+ *
+ * As bwipp_emit_exec(), except that the contents and the options are byte
+ * sequences of the given lengths rather than NUL-terminated strings.
+ *
+ * @param [in,out] ctx ::BWIPP context.
+ * @param [in] barcode The type of barcode.
+ * @param [in] contents The contents of the barcode.
+ * @param [in] contents_len The length of the contents in bytes.
+ * @param [in] options The formatting options for the barcode.
+ * @param [in] options_len The length of the options in bytes.
+ * @return The PostScript code that invokes the barcode, which the caller
+ *          should release with bwipp_free().
+ */
+BWIPP_API char *bwipp_emit_exec_len(BWIPP *ctx, const char *barcode,
+                                    const char *contents, size_t contents_len,
+                                    const char *options, size_t options_len);
+
+/**
  * @brief Provide PostScript code from a template with substitutions.
  *
  * Substitution variables in the format string:
@@ -326,6 +346,28 @@ BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
                                      const char *options);
 
 /**
+ * @brief Provide PostScript code from a template with substitutions, whose
+ *        data and options may contain zero bytes.
+ *
+ * As bwipp_emit_template(), except that the data and the options are byte
+ * sequences of the given lengths rather than NUL-terminated strings.
+ *
+ * @param [in,out] ctx ::BWIPP context.
+ * @param [in] fmt The format string with substitution variables.
+ * @param [in] name The encoder name.
+ * @param [in] data The barcode data.
+ * @param [in] data_len The length of the data in bytes.
+ * @param [in] options The barcode options.
+ * @param [in] options_len The length of the options in bytes.
+ * @return The expanded PostScript code, which the caller should release
+ *         with bwipp_free().
+ */
+BWIPP_API char *bwipp_emit_template_len(BWIPP *ctx, const char *fmt,
+                                         const char *name, const char *data,
+                                         size_t data_len, const char *options,
+                                         size_t options_len);
+
+/**
  * @brief Encode a string as a PostScript hex string literal.
  *
  * Returns a hex-encoded string wrapped in angle brackets (e.g.
@@ -340,6 +382,22 @@ BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
  *         release with bwipp_free().
  */
 BWIPP_API char *bwipp_emit_pshexstr(BWIPP *ctx, const char *str);
+
+/**
+ * @brief Encode a byte sequence as a PostScript hex string literal.
+ *
+ * As bwipp_emit_pshexstr(), except that the input is a byte sequence of the
+ * given length rather than a NUL-terminated string, so that it may contain
+ * zero bytes.
+ *
+ * @param [in,out] ctx ::BWIPP context.
+ * @param [in] str The input bytes.
+ * @param [in] len The length of the input in bytes.
+ * @return The hex-encoded PostScript string, which the caller should
+ *         release with bwipp_free().
+ */
+BWIPP_API char *bwipp_emit_pshexstr_len(BWIPP *ctx, const char *str,
+                                        size_t len);
 
 /**
  * @brief Free memory belonging to a BWIPP provided allocation.

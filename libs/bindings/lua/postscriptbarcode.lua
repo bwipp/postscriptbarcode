@@ -85,11 +85,13 @@ const char **bwipp_list_family_members(BWIPP *ctx, const char *family,
                                        unsigned int *count);
 char *bwipp_emit_required_resources(BWIPP *ctx, const char *name);
 char *bwipp_emit_all_resources(BWIPP *ctx);
-char *bwipp_emit_exec(BWIPP *ctx, const char *barcode,
-                      const char *contents, const char *options);
-char *bwipp_emit_template(BWIPP *ctx, const char *fmt, const char *name,
-                          const char *data, const char *options);
-char *bwipp_emit_pshexstr(BWIPP *ctx, const char *str);
+char *bwipp_emit_exec_len(BWIPP *ctx, const char *barcode,
+                          const char *contents, size_t contents_len,
+                          const char *options, size_t options_len);
+char *bwipp_emit_template_len(BWIPP *ctx, const char *fmt, const char *name,
+                              const char *data, size_t data_len,
+                              const char *options, size_t options_len);
+char *bwipp_emit_pshexstr_len(BWIPP *ctx, const char *str, size_t len);
 void bwipp_free(void *p);
 ]]
 
@@ -260,30 +262,31 @@ function BWIPP:emit_all_resources()
 	return take_string(C.bwipp_emit_all_resources(ptr(self)))
 end
 
---- PostScript code invoking an encoder, or nil.
+--- PostScript code invoking an encoder, or nil. The data and the options
+-- may contain zero bytes.
 function BWIPP:emit_exec(name, data, options)
 	check_string(name, "name")
 	check_string(data, "data")
 	check_string(options, "options")
-	return take_string(C.bwipp_emit_exec(ptr(self), name, data, options))
+	return take_string(C.bwipp_emit_exec_len(
+		ptr(self), name, data, #data, options, #options))
 end
 
 --- PostScript code from a template substituting %enc, %dat, %opt and %%,
--- or nil.
+-- or nil. The data and the options may contain zero bytes.
 function BWIPP:emit_template(fmt, name, data, options)
 	check_string(fmt, "fmt")
 	check_string(name, "name")
 	check_string(data, "data")
 	check_string(options, "options")
-	return take_string(
-		C.bwipp_emit_template(ptr(self), fmt, name, data, options))
+	return take_string(C.bwipp_emit_template_len(
+		ptr(self), fmt, name, data, #data, options, #options))
 end
 
---- A PostScript hex string literal encoding str up to its first zero byte,
--- or nil.
+--- A PostScript hex string literal encoding every byte of str, or nil.
 function BWIPP:emit_pshexstr(str)
 	check_string(str, "str")
-	return take_string(C.bwipp_emit_pshexstr(ptr(self), str))
+	return take_string(C.bwipp_emit_pshexstr_len(ptr(self), str, #str))
 end
 
 return M

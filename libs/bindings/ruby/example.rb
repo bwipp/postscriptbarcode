@@ -51,3 +51,12 @@ tmpl = bwipp.emit_template(
   "%dat %opt %enc /uk.co.terryburton.bwipp findresource exec",
   "qrcode", "Hello World", "eclevel=M")
 puts "Template lines: " + tmpl.count("\n").to_s
+
+# Data and options may contain zero bytes
+raise "emit_pshexstr dropped a zero byte" unless
+  bwipp.emit_pshexstr("A\0B") == "<410042>"
+raise "emit_template dropped a zero byte" unless
+  bwipp.emit_template("%dat %opt", "qrcode", "A\0B", "a\0b") ==
+    "<410042> <610062>"
+raise "emit_exec dropped a zero byte" unless
+  bwipp.emit_exec("qrcode", "A\0B", "a\0b").include?("<410042>\n<610062>\n")

@@ -94,10 +94,11 @@ static const char hex_lut[] =
 	"E0E1E2E3E4E5E6E7E8E9EAEBECEDEEEF"
 	"F0F1F2F3F4F5F6F7F8F9FAFBFCFDFEFF";
 
-static char *pshexstr(const char *in, size_t *out_len, unsigned int width) {
+static char *pshexstr(const char *in, size_t len, size_t *out_len,
+		      unsigned int width) {
 	char *out, *hex;
 	unsigned int count = 1;
-	size_t i, len, hex_len, nwraps, wrap_len, alloc;
+	size_t i, hex_len, nwraps, wrap_len, alloc;
 	bool wrap;
 
 	assert(in);
@@ -110,8 +111,6 @@ static char *pshexstr(const char *in, size_t *out_len, unsigned int width) {
 		width = 2;
 	if (wrap && (width & 1))
 		width &= ~1U;
-
-	len = strlen(in);
 
 	hex_len = 2 * len;
 	nwraps = len / (width / 2) + 1;
@@ -990,9 +989,10 @@ BWIPP_API char *bwipp_emit_all_resources(BWIPP *ctx) {
 	return tmp ? tmp : code;
 }
 
-BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
-				    const char *name, const char *data,
-				    const char *options) {
+BWIPP_API char *bwipp_emit_template_len(BWIPP *ctx, const char *fmt,
+					const char *name, const char *data,
+					size_t data_len, const char *options,
+					size_t options_len) {
 	char *out, *dst, *name_h = NULL, *data_h = NULL, *options_h = NULL;
 	const char *src;
 	size_t fmt_len, name_h_len = 0, data_h_len = 0, options_h_len = 0;
@@ -1025,19 +1025,21 @@ BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
 
 	/* Generate hex strings only if needed */
 	if (nenc) {
-		name_h = pshexstr(name, &name_h_len, 0);
+		name_h = pshexstr(name, strlen(name), &name_h_len, 0);
 		if (!name_h)
 			return NULL;
 	}
 	if (ndat) {
-		data_h = pshexstr(data, &data_h_len, ctx->hexify_width);
+		data_h = pshexstr(data, data_len, &data_h_len,
+				  ctx->hexify_width);
 		if (!data_h) {
 			free(name_h);
 			return NULL;
 		}
 	}
 	if (nopt) {
-		options_h = pshexstr(options, &options_h_len, ctx->hexify_width);
+		options_h = pshexstr(options, options_len, &options_h_len,
+				     ctx->hexify_width);
 		if (!options_h) {
 			free(name_h);
 			free(data_h);
@@ -1119,18 +1121,45 @@ BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
 	return out;
 }
 
-BWIPP_API char *bwipp_emit_exec(BWIPP *ctx, const char *name, const char *data,
-				const char *options) {
-	return bwipp_emit_template(ctx,
-		"0 0 moveto\n%dat\n%opt\n%enc\n/uk.co.terryburton.bwipp findresource exec\n",
-		name, data, options);
+BWIPP_API char *bwipp_emit_template(BWIPP *ctx, const char *fmt,
+				    const char *name, const char *data,
+				    const char *options) {
+	assert(data);
+	assert(options);
+
+	return bwipp_emit_template_len(ctx, fmt, name, data, strlen(data),
+				       options, strlen(options));
 }
 
-BWIPP_API char *bwipp_emit_pshexstr(BWIPP *ctx, const char *str) {
-	size_t len;
+BWIPP_API char *bwipp_emit_exec_len(BWIPP *ctx, const char *name,
+				    const char *data, size_t data_len,
+				    const char *options, size_t options_len) {
+	return bwipp_emit_template_len(ctx,
+		"0 0 moveto\n%dat\n%opt\n%enc\n/uk.co.terryburton.bwipp findresource exec\n",
+		name, data, data_len, options, options_len);
+}
+
+BWIPP_API char *bwipp_emit_exec(BWIPP *ctx, const char *name, const char *data,
+				const char *options) {
+	assert(data);
+	assert(options);
+
+	return bwipp_emit_exec_len(ctx, name, data, strlen(data), options,
+				   strlen(options));
+}
+
+BWIPP_API char *bwipp_emit_pshexstr_len(BWIPP *ctx, const char *str,
+					size_t len) {
+	size_t out_len;
 
 	assert(ctx);
 	assert(str);
 
-	return pshexstr(str, &len, ctx->hexify_width);
+	return pshexstr(str, len, &out_len, ctx->hexify_width);
+}
+
+BWIPP_API char *bwipp_emit_pshexstr(BWIPP *ctx, const char *str) {
+	assert(str);
+
+	return bwipp_emit_pshexstr_len(ctx, str, strlen(str));
 }

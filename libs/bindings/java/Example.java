@@ -86,6 +86,19 @@ public class Example {
         System.out.println("Template lines: "
             + tmpl.chars().filter(c -> c == '\n').count());
 
+        // Data and options may contain zero bytes
+        if (!bwipp.emitPshexstr("A\0B").equals("<410042>")) {
+            throw new AssertionError("emitPshexstr dropped a zero byte");
+        }
+        if (!bwipp.emitTemplate("%dat %opt", "qrcode", "A\0B", "a\0b")
+                .equals("<410042> <610062>")) {
+            throw new AssertionError("emitTemplate dropped a zero byte");
+        }
+        if (!bwipp.emitExec("qrcode", "A\0B", "a\0b")
+                .contains("<410042>\n<610062>\n")) {
+            throw new AssertionError("emitExec dropped a zero byte");
+        }
+
     }
 
 }

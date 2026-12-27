@@ -120,6 +120,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len) {
 	out = bwipp_emit_pshexstr(ctx, data);
 	bwipp_free(out);
 
+	/* Exercise the length-taking forms with the raw input */
+	out = bwipp_emit_exec_len(ctx, name, (const char *)buf, len,
+				  (const char *)buf, len);
+	bwipp_free(out);
+
+	out = bwipp_emit_template_len(ctx, options, name, (const char *)buf, len,
+				      (const char *)buf, len);
+	bwipp_free(out);
+
+	out = bwipp_emit_pshexstr_len(ctx, (const char *)buf, len);
+	bwipp_free(out);
+
 	/* Exercise property queries with fuzzed name and data as key */
 	{
 		const char **props = bwipp_list_properties(ctx, name, NULL);

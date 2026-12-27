@@ -61,3 +61,10 @@ tmpl = bwipp.emit_template(
     "eclevel=M",
 )
 print("Template lines: " + str(tmpl.count("\n")))
+
+# Data and options may contain zero bytes
+assert bwipp.emit_pshexstr("A\0B") == "<410042>"
+assert bwipp.emit_template("%dat %opt", "qrcode", "A\0B", "a\0b") == (
+    "<410042> <610062>"
+)
+assert "<410042>\n<610062>\n" in bwipp.emit_exec("qrcode", "A\0B", "a\0b")

@@ -320,19 +320,38 @@ struct BWIPP { };
         char* emit_all_resources() {
                 return bwipp_emit_all_resources($self);
         }
+        /*
+         * Data and options are passed with their lengths, so that they
+         * may contain zero bytes.
+         */
+#ifdef SWIGJAVA
+        %typemap(jstype) (const char *STRING, size_t LENGTH) "String"
+        %typemap(javain) (const char *STRING, size_t LENGTH)
+                "$javainput.getBytes(java.nio.charset.StandardCharsets.UTF_8)"
+#endif
+        %apply (const char *STRING, size_t LENGTH) {
+                (const char *contents, size_t contents_len),
+                (const char *data, size_t data_len),
+                (const char *options, size_t options_len),
+                (const char *str, size_t len)
+        };
         %newobject emit_exec;
-        char* emit_exec(const char *barcode, const char *contents,
-                        const char *options) {
-                return bwipp_emit_exec($self,barcode,contents,options);
+        char* emit_exec(const char *barcode,
+                        const char *contents, size_t contents_len,
+                        const char *options, size_t options_len) {
+                return bwipp_emit_exec_len($self,barcode,contents,contents_len,
+                                           options,options_len);
         }
         %newobject emit_template;
         char* emit_template(const char *fmt, const char *name,
-                            const char *data, const char *options) {
-                return bwipp_emit_template($self,fmt,name,data,options);
+                            const char *data, size_t data_len,
+                            const char *options, size_t options_len) {
+                return bwipp_emit_template_len($self,fmt,name,data,data_len,
+                                               options,options_len);
         }
         %newobject emit_pshexstr;
-        char* emit_pshexstr(const char *str) {
-                return bwipp_emit_pshexstr($self,str);
+        char* emit_pshexstr(const char *str, size_t len) {
+                return bwipp_emit_pshexstr_len($self,str,len);
         }
 };
 

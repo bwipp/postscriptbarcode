@@ -255,8 +255,9 @@ public:
 	 */
 	std::string emit_exec(const std::string &name, const std::string &data,
 	                       const std::string &options) const {
-		char *code = bwipp_emit_exec(ctx_, name.c_str(), data.c_str(),
-		                             options.c_str());
+		char *code = bwipp_emit_exec_len(ctx_, name.c_str(),
+		                                 data.data(), data.size(),
+		                                 options.data(), options.size());
 		return take_string(code);
 	}
 
@@ -275,8 +276,9 @@ public:
 	                           const std::string &name,
 	                           const std::string &data,
 	                           const std::string &options) const {
-		char *code = bwipp_emit_template(ctx_, fmt.c_str(), name.c_str(),
-		                                 data.c_str(), options.c_str());
+		char *code = bwipp_emit_template_len(ctx_, fmt.c_str(), name.c_str(),
+		                                     data.data(), data.size(),
+		                                     options.data(), options.size());
 		return take_string(code);
 	}
 
@@ -286,7 +288,7 @@ public:
 	 * @return Hex-encoded PostScript string (e.g. \<48656C6C6F\>).
 	 */
 	std::string emit_pshexstr(const std::string &str) const {
-		char *hex = bwipp_emit_pshexstr(ctx_, str.c_str());
+		char *hex = bwipp_emit_pshexstr_len(ctx_, str.data(), str.size());
 		return take_string(hex);
 	}
 
