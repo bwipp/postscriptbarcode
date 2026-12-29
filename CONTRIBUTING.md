@@ -704,6 +704,11 @@ group that it aligns only where it sets a default of its own, which it
 carries in its structure or its options; the position, font and size in its
 `txt` elements are not drawn. `tests/test_text` holds every encoder to this.
 
+Every name in a structure is read by its renderer, in the renderer's own
+code or in the `render` procedures that it calls, which read from its
+dictionary, or is an option of a text group. `tests/test_structures` holds
+every encoder to this.
+
 
 ### Default Normalised Units
 
@@ -1511,6 +1516,7 @@ source for attempted optimizations.
 - `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder", and `tests/ps_tests/wrappers.ps.test` to naming how each wrapper hands on each option of its inner encoder that changes what is encoded
 - `tests/test_hooks`             - Holds each encoder to defining and calling its before and after hooks
 - `tests/test_text`              - Holds each encoder to declaring a text font, size or offset only where the default is drawn (see "Intermediate Dictionaries")
+- `tests/test_structures`        - Holds each encoder to returning in its structure only names that its renderer reads (see "Intermediate Dictionaries")
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
