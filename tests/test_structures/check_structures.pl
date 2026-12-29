@@ -8,6 +8,9 @@
 # every name in it is read by the renderer, either in its own code or in the
 # render procedures that it calls, which read from its dictionary, or is an
 # option of a text group, such as text1font, which the renderer collects.
+# A wrapper that adds names to the structure of its inner encoder, with
+# "args (name) value put", is held to the same rule, against the renderer of
+# that structure.
 # An encoder that resolves the spec gives its renderer each of the resolved
 # values that the renderer reads, so that it checks the X-dimension and fits
 # the symbol to it.
@@ -73,8 +76,32 @@ my %textopt = map { my $n = $_; map { ("$prefix$n$_" => 1) } @fields } 1 .. $gro
 # The values of a resolved spec that a renderer checks and fits the symbol to
 my @spec = qw(strictspec loosespec xdim xmin xmax modunit);
 
+# The renderers that draw the structure an encoder returns: those it names,
+# or else those of the encoders that it calls
+my $encoders = join '|', map { quotemeta } keys %enc;
+my %renderers;
+sub renderers {
+    my ($name) = @_;
+    return $renderers{$name} if $renderers{$name};
+    my %r = map { $_ => 1 } grep { $ren{$_} } $enc{$name} =~ m{/ren\s+/{1,2}(ren\w+)\b}g;
+    $renderers{$name} = \%r;
+    unless (%r) {
+        %r = (%r, %{renderers($_)}) for $enc{$name} =~ m{//($encoders)\s+//callencoder\s+exec}g;
+    }
+    return $renderers{$name} = \%r;
+}
+
 my @problems;
 for my $name (sort keys %enc) {
+    my @added = $enc{$name} =~ m{^[ \t]*args[ \t]+\((\w+)\)[ \t]}mg;
+    for my $inner ($enc{$name} =~ m{//($encoders)\s+//callencoder\s+exec\s+/args\s+exch\s+def}g) {
+        my @rs = sort keys %{renderers($inner)};
+        for my $key (@added) {
+            next if $textopt{$key};
+            push @problems, "$name: adds $key to the structure of $inner, which @rs does not read"
+                unless grep { $reads{$_}{$key} } @rs;
+        }
+    }
     my $resolves = $enc{$name} =~ m{/resolve_strictspec\s+//render\s+exec};
     my %put = map { $_ => 1 } $enc{$name} =~ m{\bdup\s+/(\w+)\s+\w+\s+put\b}g;
     while ($enc{$name} =~ m{<<\s*/ren\s+/{1,2}(ren\w+)\b((?:(?!<<|>>).|(<<(?:(?!<<|>>).|(?3))*>>))*)>>}gs) {
