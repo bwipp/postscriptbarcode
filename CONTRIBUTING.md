@@ -691,12 +691,12 @@ Callers can access the intermediate dictionary by setting the `dontdraw` options
 The position, font and size in a `txt` element are used only for text that
 the encoder positions itself, character by character, such as EAN-13's.
 Text that the encoder aligns, by setting a `text1xalign` such as `(center)`,
-is drawn by the renderer at the offsets of the options, else of the
-structure, else of the renderer's defaults (no offset). So an encoder
-declares a text offset of a group that it aligns only where it sets a
-default of its own, which it carries in its structure or its options; the
-position in its `txt` elements is not drawn. `tests/test_text` holds every
-encoder to this.
+is drawn by the renderer in the font and size, and at the offsets, of the
+options, else of the structure, else of the renderer's defaults (Courier, 10
+points, no offset). So an encoder declares a text font, size or offset of a
+group that it aligns only where it sets a default of its own, which it
+carries in its structure or its options; the position, font and size in its
+`txt` elements are not drawn. `tests/test_text` holds every encoder to this.
 
 
 ### Default Normalised Units
@@ -1114,7 +1114,8 @@ Interpreters may round the table up to a power of two yet still grow it when
 its length reaches the declared size. A table that is then exactly or nearly
 full makes every lookup of a name that is defined further down the dictionary
 stack search most of it. When the count exceeds 7/8 of a power of two, declare
-a size past that power of two and give the count in a comment (see `kix`).
+a size past that power of two and give the count in a comment (see
+`postnet`).
 
 Update the size whenever a change adds a name. To check it, temporarily print
 `currentdict length` before the procedure's final `end` and run its tests: the
@@ -1503,7 +1504,7 @@ source for attempted optimizations.
 - `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
 - `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder", and `tests/ps_tests/wrappers.ps.test` to naming how each wrapper hands on each option of its inner encoder that changes what is encoded
 - `tests/test_hooks`             - Holds each encoder to defining and calling its before and after hooks
-- `tests/test_text`              - Holds each encoder to declaring a text offset only where the default is drawn (see "Intermediate Dictionaries")
+- `tests/test_text`              - Holds each encoder to declaring a text font, size or offset only where the default is drawn (see "Intermediate Dictionaries")
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
