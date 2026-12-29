@@ -8,6 +8,9 @@
 # every name in it is read by the renderer, either in its own code or in the
 # render procedures that it calls, which read from its dictionary, or is an
 # option of a text group, such as text1font, which the renderer collects.
+# An encoder that resolves the spec gives its renderer each of the resolved
+# values that the renderer reads, so that it checks the X-dimension and fits
+# the symbol to it.
 # A name that no renderer reads is carried by every structure returned and
 # shown to every caller that takes the structure, but does nothing.
 
@@ -67,20 +70,32 @@ my ($prefix, $groups, $fields) = $render =~ m{^/render\.textoptions\s+\((\w+)\)\
 my @fields = $fields =~ m{^\s*\((\w*)\)}mg;
 my %textopt = map { my $n = $_; map { ("$prefix$n$_" => 1) } @fields } 1 .. $groups;
 
+# The values of a resolved spec that a renderer checks and fits the symbol to
+my @spec = qw(strictspec loosespec xdim xmin xmax modunit);
+
 my @problems;
 for my $name (sort keys %enc) {
+    my $resolves = $enc{$name} =~ m{/resolve_strictspec\s+//render\s+exec};
+    my %put = map { $_ => 1 } $enc{$name} =~ m{\bdup\s+/(\w+)\s+\w+\s+put\b}g;
     while ($enc{$name} =~ m{<<\s*/ren\s+/{1,2}(ren\w+)\b((?:(?!<<|>>).|(<<(?:(?!<<|>>).|(?3))*>>))*)>>}gs) {
         my ($r, $struct) = ($1, $2);
         next unless $ren{$r};
         $struct =~ s{<<(?:(?!<<|>>).|(?R))*>>}{}gs;  # Values that are dictionaries
-        for my $key ($struct =~ m{(?:^|\s)/(\w+)\s}g) {
+        my @keys = $struct =~ m{(?:^|\s)/(\w+)\s}g;
+        for my $key (@keys) {
             next if $key eq 'opt' || $reads{$r}{$key} || $textopt{$key};
             push @problems, "$name: returns $key, which $r does not read";
+        }
+        next unless $resolves;
+        my %has = (%put, map { $_ => 1 } @keys);
+        for my $key (grep { !$has{$_} && $reads{$r}{$_} } @spec) {
+            push @problems, "$name: resolves the spec but does not give $r its $key";
         }
     }
 }
 
 if (@problems) {
-    print "$_\n" for @problems;
+    my %seen;
+    print "$_\n" for grep { !$seen{$_}++ } @problems;
     exit 1;
 }
