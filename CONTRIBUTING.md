@@ -513,7 +513,10 @@ wrapper reads the option itself, or sets it in `changes`.
 that changes what is encoded (`includecheck`, `includecheckintext`,
 `validatecheck`, `parse`, `parsefnc`), whether the user's option applies or
 is ignored, for each wrapper that passes the user's options and neither reads
-the option itself and sets it nor removes it with a flag, and tests each.
+the option itself and sets it nor removes it with a flag, and tests each. A
+wrapper that hands its hosts only the options named in a list, as
+`aztecmesas.hostopts` does, lists every such option that a host declares,
+other than `includecheckintext`, as it draws none of its hosts' text.
 
 `flags` states what the wrapper has done, which the inner encoder must not do
 again:

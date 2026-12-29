@@ -22,6 +22,8 @@
 #   - an option that the wrapper and its inner encoder both declare, with
 #     different defaults, the wrapper reads, or sets in changes, since the
 #     inner encoder sees only the user's option or its own default
+#   - a wrapper that hands its host encoders a list of the user's options,
+#     its hostopts, lists each option of theirs that changes what is encoded
 #   - tests/ps_tests/wrappers.ps.test states how the wrapper hands on each
 #     option of its inner encoder that changes what is encoded, where the
 #     wrapper passes the user's options and neither reads the option itself
@@ -264,6 +266,23 @@ for my $name (sort keys %src) {
         }
     }
 }
+# A wrapper that hands its host encoders a list of the user's options, its
+# hostopts, not the options themselves, lists each option of those hosts
+# that changes what is encoded, other than in the text, which they do not
+# draw, and no option that none of them declares
+for my $name (sort keys %src) {
+    my ($body) = $src{$name} =~ m{^/\Q$name\E\.hostopts\s+\[(.*?)\]}ms or next;
+    my %listed = map { $_ => 1 } $body =~ m{\((\w+)\)}g;
+    my %hosts = map { $_ => 1 } $src{$name} =~ m{/enc\s+//($encoders)\b}g;
+    my %declared = map { %{encopts($src{$_})} } keys %hosts;
+    for my $opt (grep { $_ ne 'includecheckintext' && $declared{$_} && !$listed{$_} } @encoding) {
+        push @problems, "$name: $name.hostopts does not list $opt, which its hosts declare";
+    }
+    for my $opt (grep { !$declared{$_} } sort keys %listed) {
+        push @problems, "$name: $name.hostopts lists $opt, which none of its hosts declares";
+    }
+}
+
 for my $row (sort keys %handoff) {
     push @problems, "tests/ps_tests/wrappers.ps.test: states $row, which no wrapper hands on"
         unless $handoffwanted{$row};
