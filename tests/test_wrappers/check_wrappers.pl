@@ -18,7 +18,7 @@
 #   - a wrapper that builds a structure of its own puts "/opt options" in it
 #   - each change is an option name, as a string, and a value of one token,
 #     and names an option that the inner encoder declares, or an encoder to
-#     which it hands the options, or a renderer
+#     which it hands the options
 #   - an option that the wrapper and its inner encoder both declare, with
 #     different defaults, the wrapper reads, or sets in changes, since the
 #     inner encoder sees only the user's option or its own default
@@ -63,14 +63,13 @@ sub uncomment {
     return $out;
 }
 
-my (%src, %rensrc);
+my %src;
 for my $file (sort glob 'src/*.ps.src') {
     open(my $fh, '<', $file) || die "Unable to open $file";
     my $src = join('', <$fh>);
     close($fh);
     my $res = parse_source($src);
     $src{$res->{name}} = uncomment($res->{body}) if $res->{type} eq 'ENCODER';
-    $rensrc{$res->{name}} = uncomment($res->{body}) if $res->{name} =~ /^ren/;
 }
 my $encoders = join '|', map { quotemeta } keys %src;
 
@@ -99,11 +98,6 @@ sub encdefaults {
 # The options that a resource reads from the dictionary of the encoder that
 # runs it, rather than as operands
 my %implicit = (gs1process => [qw(parse dontlint lintreqs)]);
-my %renopts;
-for my $body (values %rensrc) {
-    my ($defaults) = $body =~ m{^(.*?)opt currentdict /opt undef null /apply //processoptions}s or next;
-    %renopts = (%renopts, %{optdecl($defaults)});
-}
 
 # The options that reach an encoder: its own, and those of the encoders to
 # which it hands the user's options
@@ -234,8 +228,8 @@ for my $name (sort keys %src) {
         next unless $call->{inner} =~ m{^//($encoders)$};
         my $inner = $1;
         my $reach = reach($inner);
-        for my $opt (grep { !$reach->{$_} && !$renopts{$_} } @changed) {
-            push @problems, "$name: changes $opt, which neither $inner nor a renderer declares";
+        for my $opt (grep { !$reach->{$_} } @changed) {
+            push @problems, "$name: changes $opt, which $inner does not declare";
         }
         next unless $call->{opts} eq 'options';
         my %changed = map { $_ => 1 } @changed;

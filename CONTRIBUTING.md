@@ -498,9 +498,10 @@ remove with `null`, such as `(format) (rectangle)` for a variant or
 `(parsefnc) true` for data that the wrapper has written with `^FNC1`. Each
 change is an option name, as a string, and a value of one token, computed
 beforehand where it takes more, and names an option that the inner encoder
-declares, or an encoder to which it hands the options, or a renderer. A
-render option that the wrapper's own structure needs, such as text placement,
-is put in `options` itself, so that it reaches `opt`.
+declares, or an encoder to which it hands the options. A change reaches no
+renderer, since the structure's `opt` is the wrapper's `options`: a render
+option that the wrapper's own structure needs, such as text placement, is put
+in `options` itself, so that it reaches `opt`.
 
 A wrapper that does what an option of its inner encoder would do, such as
 adding a check digit, sets that option off in `changes`, so that the user's
