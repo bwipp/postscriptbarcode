@@ -19,6 +19,9 @@
 #   - each change is an option name, as a string, and a value of one token,
 #     and names an option that the inner encoder declares, or an encoder to
 #     which it hands the options, or a renderer
+#   - an option that the wrapper and its inner encoder both declare, with
+#     different defaults, the wrapper reads, or sets in changes, since the
+#     inner encoder sees only the user's option or its own default
 #   - tests/ps_tests/wrappers.ps.test states how the wrapper hands on each
 #     option of its inner encoder that changes what is encoded, where the
 #     wrapper passes the user's options and neither reads the option itself
@@ -81,6 +84,19 @@ sub encopts {
     my ($defaults) = $body =~ m{^(.*?)//processoptions\s+exec}s or return {};
     return optdecl($defaults);
 }
+
+# The defaults of an encoder's options, each of one token
+sub encdefaults {
+    my ($body) = @_;
+    my ($defaults) = $body =~ m{^(.*?)//processoptions\s+exec}s or return {};
+    my %default;
+    $default{$1} = $2 while $defaults =~ m{^\s*/(\w+)\s+(\([^()]*\)|[^\s(){}<>\[\]]+)\s+def\b}mg;
+    return \%default;
+}
+
+# The options that a resource reads from the dictionary of the encoder that
+# runs it, rather than as operands
+my %implicit = (gs1process => [qw(parse dontlint lintreqs)]);
 my %renopts;
 for my $body (values %rensrc) {
     my ($defaults) = $body =~ m{^(.*?)opt currentdict /opt undef null /apply //processoptions}s or next;
@@ -222,6 +238,20 @@ for my $name (sort keys %src) {
         next unless $call->{opts} eq 'options';
         my %changed = map { $_ => 1 } @changed;
         my $own = encopts($body);
+
+        my ($after) = $body =~ m{//processoptions\s+exec(.*)$}s;
+        my %reads = map { $_ => 1 } $after =~ m{(?<![\w/])(\w+)(?!\w)}g;
+        for my $res (keys %implicit) {
+            next unless $after =~ m{//$res\s+exec\b};
+            $reads{$_} = 1 for @{$implicit{$res}};
+        }
+        my ($wd, $id) = (encdefaults($body), encdefaults($src{$inner}));
+        for my $opt (sort grep { exists $id->{$_} && $wd->{$_} ne $id->{$_} } keys %$wd) {
+            next if $changed{$opt} || $reads{$opt};
+            next if grep { $_ eq $opt } @specnames, qw(width height);
+            next if $flag{inputprocessed} && grep { $_ eq $opt } @inputopts;
+            push @problems, "$name: declares $opt $wd->{$opt}, which it neither reads nor changes, so $inner sees its own default, $id->{$opt}";
+        }
         for my $opt (grep { encopts($src{$inner})->{$_} } @encoding) {
             next if $flag{inputprocessed} && grep { $_ eq $opt } @inputopts;
             next if $own->{$opt} && $changed{$opt};

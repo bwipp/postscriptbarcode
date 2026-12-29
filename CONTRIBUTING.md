@@ -505,12 +505,15 @@ is put in `options` itself, so that it reaches `opt`.
 A wrapper that does what an option of its inner encoder would do, such as
 adding a check digit, sets that option off in `changes`, so that the user's
 option does not do it again. Every other option reaches the inner encoder as
-the user gave it. `tests/ps_tests/wrappers.ps.test` states, for each option
-of an inner encoder that changes what is encoded (`includecheck`,
-`includecheckintext`, `validatecheck`, `parse`, `parsefnc`), whether the
-user's option applies or is ignored, for each wrapper that passes the user's
-options and neither reads the option itself and sets it nor removes it with a
-flag, and tests each.
+the user gave it, so a default that the wrapper declares is not the inner
+encoder's: where the two declare an option with different defaults, the
+wrapper reads the option itself, or sets it in `changes`.
+
+`tests/ps_tests/wrappers.ps.test` states, for each option of an inner encoder
+that changes what is encoded (`includecheck`, `includecheckintext`,
+`validatecheck`, `parse`, `parsefnc`), whether the user's option applies or
+is ignored, for each wrapper that passes the user's options and neither reads
+the option itself and sets it nor removes it with a flag, and tests each.
 
 `flags` states what the wrapper has done, which the inner encoder must not do
 again:
