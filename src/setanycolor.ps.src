@@ -66,21 +66,19 @@ true setglobal
             } stopped {
                 /bwipp.colorBadCharacter (RGB and CMYK Colors must be in hexadecimal notation) false exit
             } if
-            counttomark
-            dup 3 eq { /DeviceRGB } { /DeviceCMYK } ifelse
-            exch 2 add -1 roll pop  % clear mark
+            counttomark 3 eq { /DeviceRGB } { /DeviceCMYK } ifelse
         } {  % Named color beginning "_..."
             /uk.co.terryburton.bwipp.global_ctx dup where {exch get} {0 dict} ifelse
             /named_colors 2 copy known {get} {pop pop 0 dict} ifelse
             anycolor 2 copy known not {
                 pop pop /bwipp.colorUnknown (Color is not defined) false exit
             } if
-            get mark exch aload pop counttomark 1 add -2 roll exch pop
+            get mark exch aload pop counttomark -1 roll
         } ifelse
         { setcolorspace setcolor } stopped {
-            /bwipp.colorFailedToSet (Failed to set color) false exit
+            cleartomark /bwipp.colorFailedToSet (Failed to set color) false exit
         } if
-        true exit
+        cleartomark true exit
 
     } repeat
 
