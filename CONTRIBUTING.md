@@ -499,6 +499,18 @@ sets `_nested`; a wrapper that passes the options through sets only
 `_dontdraw`, leaving the work to the inner encoder. A host must not set
 `_nested`.
 
+The structure that a wrapper returns carries the wrapper's own options as
+`opt`, which the renderer reads. A wrapper that returns the structure of its
+inner encoder sets it after its last call:
+
+```postscript
+barcode options //innerencoder exec /args exch def
+args (opt) options put
+```
+
+A wrapper that builds a structure of its own puts `/opt options` in it.
+`tests/test_wrappers` checks both.
+
 
 ### Implementation Limit Guards
 
@@ -1454,6 +1466,7 @@ source for attempted optimizations.
 - `tests/ps_tests/*.ps.test`     - Individual resource tests (run from either `build/resource/Resource` or `build/packaged_resource/Resource`); require that test_utils.ps utility is loaded
 - `tests/ps_tests/test.ps`       - PostScript test entrypoint: Loads utility functions then runs all resource tests
 - `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
+- `tests/test_wrappers`          - Holds each wrapper encoder to returning its own options as the structure's `opt`
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
