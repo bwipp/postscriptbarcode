@@ -51,11 +51,14 @@ begin
 %
 %  /inputprocessed  The data passed is not the user's data, or a part split
 %                   from it, since the wrapper decoded or built it, so the
-%                   user's input options are removed. A wrapper that only
-%                   checks the user's data, even with parse honoured, and
-%                   passes it on unchanged gives no flag. Options for reading
-%                   what the wrapper wrote, such as parsefnc for ^FNC1, go in
-%                   changes.
+%                   user's input options are removed: parse, parsefnc and
+%                   utf8, and assumeeci where utf8 is given (without utf8, the
+%                   inner encoder refuses assumeeci). A wrapper that builds
+%                   its data from the user's under utf8 converts it itself. A
+%                   wrapper that only checks the user's data, even with parse
+%                   honoured, and passes it on unchanged gives no flag.
+%                   Options for reading what the wrapper wrote, such as
+%                   parsefnc for ^FNC1, go in changes.
 %  /passspec        The wrapper resolved the spec, which can come from an
 %                   application standard that only it knows, and the inner
 %                   encoder draws the whole symbol to it. The inner encoder is
@@ -74,7 +77,7 @@ begin
 %  Each entry of changes then sets an option for the inner encoder, or removes
 %  it if null. The structure returned carries options as its opt.
 %
-/callencoder.input [ /parse /parsefnc ] readonly def
+/callencoder.input [ /parse /parsefnc /utf8 ] readonly def
 /callencoder.flags << /inputprocessed true /specresolved true /passspec true >> readonly def
 /callencoder.spec [ /strictspec /loosespec /propspec /xdim /xnom /xmin /xmax /hdim ] readonly def
 /callencoder.nospec [ /ast /mag /hnom //callencoder.spec aload pop ] readonly def
@@ -107,6 +110,7 @@ begin
 
     /inneropts options dup length changes length add //callencoder.spec length 1 add add dict copy def
     inputprocessed {
+        inneropts /utf8 known { inneropts /assumeeci undef } if
         //callencoder.input { inneropts exch undef } forall
     } if
     specresolved {

@@ -299,3 +299,121 @@
 {  % Not substituted without the key
     (^FNC@T) << /parse false /parsefnc true (FNC1) -1 >> parseinput
 } /bwipp.unknownFNC isError
+
+
+% utf8: literal text converts to the interpretation in force; ^NNN stays a byte
+
+{
+    (Gr\303\274\303\237e) << /parse false /parsefnc false /utf8 true >> parseinput
+} [ 71 114 252 223 101 ] isEqual
+
+{
+    (Gr\303\274\303\237e) << /parse false /parsefnc false /utf8 false >> parseinput
+} [ 71 114 195 188 195 159 101 ] isEqual
+
+{
+    (\303\274^252^195^188) << /parse true /parsefnc false /utf8 true >> parseinput
+} [ 252 252 195 188 ] isEqual
+
+{
+    (\303\274) << /parse false /parsefnc false /utf8 true /parseonly true >> parseinput
+} (\374) isEqual
+
+{  % The symbology's convention, where it has one
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (convention) /conventioneci 26 >> parseinput
+} [ 195 188 ] isEqual
+
+{  % No convention: the default
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (convention) >> parseinput
+} [ 252 ] isEqual
+
+{
+    (\303\274) << /parse false /parsefnc false /assumeeci (convention) >> parseinput
+} /bwipp.assumeeciWithoutUtf8 isError
+
+{  % The character set of an ECI that the host assumes
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (000026) >> parseinput
+} [ 195 188 ] isEqual
+
+{
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (000003) /conventioneci 26 >> parseinput
+} [ 252 ] isEqual
+
+{
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (26x) >> parseinput
+} /bwipp.assumeeciBadValue isError
+
+{
+    (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (00002x) >> parseinput
+} /bwipp.assumeeciBadValue isError
+
+{  % A default without a conversion
+    (A\303\274) << /parse false /parsefnc false /utf8 true /defaulteci 29 >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+
+{
+    (A) << /parse false /parsefnc false /utf8 true /defaulteci 29 >> parseinput
+} [ 65 ] isEqual
+
+{  % Each ECI segment converts to its own character set
+    (\303\274^ECI000026\303\274) << /parse false /parsefnc true /ecicapable true /utf8 true >> parseinput
+} [ 252 -1000026 195 188 ] isEqual
+
+{
+    (^ECI000026\303\274^ECI000003\303\274) << /parse false /parsefnc true /ecicapable true /utf8 true >> parseinput
+} [ -1000026 195 188 -1000003 252 ] isEqual
+
+{
+    (^ECI000020\303\274) << /parse false /parsefnc true /ecicapable true /utf8 true >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+
+{
+    (^ECI000020A^130^160) << /parse true /parsefnc true /ecicapable true /utf8 true >> parseinput
+} [ -1000020 65 130 160 ] isEqual
+
+{  % ASCII is not text in a character set that does not hold it as it is
+    (^ECI000025ABC) << /parse false /parsefnc true /ecicapable true /utf8 true >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+{
+    (^ECI000025ABC) << /parse false /parsefnc true /ecicapable true /utf8 false >> parseinput
+} [ -1000025 65 66 67 ] isEqual
+{
+    (ABC) << /parse false /parsefnc false /utf8 true /assumeeci (000025) >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+{  % A caret that is text is text in the set in force
+    (A^B) << /parse false /parsefnc false /utf8 true /assumeeci (000170) >> parseinput
+} [/bwipp.fromutf8Unrepresentable (U+005E cannot be converted to ECI 000170)] isErrorInfo
+{
+    (A^^B) << /parse false /parsefnc true /utf8 true /assumeeci (000170) >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+{
+    (A^B) << /parse true /parsefnc false /utf8 true /assumeeci (000170) >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+{
+    (^ECI000025^^) << /parse false /parsefnc true /ecicapable true /utf8 true >> parseinput
+} /bwipp.fromutf8Unrepresentable isError
+{  % A byte is not text
+    (A^094B) << /parse true /parsefnc false /utf8 true /assumeeci (000170) >> parseinput
+} [ 65 94 66 ] isEqual
+{
+    (A^^B) << /parse false /parsefnc true /utf8 true /assumeeci (000020) >> parseinput
+} [ 65 94 66 ] isEqual
+
+{  % The keys of the conversion are not function characters
+    (^utf8) << /parse false /parsefnc true /utf8 true >> parseinput
+} /bwipp.unknownFNC isError
+{
+    (^defaulteci) << /parse false /parsefnc true /utf8 true /defaulteci 3 >> parseinput
+} /bwipp.unknownFNC isError
+{
+    (^conventioneci) << /parse false /parsefnc true /utf8 true /conventioneci 26 >> parseinput
+} /bwipp.unknownFNC isError
+
+{
+    (A\303) << /parse false /parsefnc false /utf8 true >> parseinput
+} /bwipp.fromutf8Invalid isError
+
+{  % Converted after the last caret too
+    (^065\303\274) << /parse true /parsefnc false /utf8 true >> parseinput
+} [ 65 252 ] isEqual
+

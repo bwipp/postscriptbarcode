@@ -166,3 +166,12 @@
 { (^FNC@AABC) (parsefnc readerinit dontdraw) posicode } /bwipp.posicodeReaderinitFNC1 isError
 { (^001) (raw readerinit dontdraw) posicode } /bwipp.posicodeReaderinitRaw isError
 { (ABC) (readerinit version=limiteda dontdraw) posicode } /bwipp.posicodeReaderinitLimited isError
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^001^002^003) (raw utf8 dontdraw) posicode /sbs get } (^001^002^003) (raw dontdraw) posicode /sbs get debugIsEqual
+{ (^001^002^003) (raw utf8 assumeeci=convention dontdraw) posicode /sbs get } (^001^002^003) (raw dontdraw) posicode /sbs get debugIsEqual
+{ (^001^002^003) (raw assumeeci=convention dontdraw) posicode /sbs get } (^001^002^003) (raw dontdraw) posicode /sbs get debugIsEqual
+{ (^001^002^003) (encoding=raw utf8 dontdraw) posicode /sbs get } (^001^002^003) (encoding=raw dontdraw) posicode /sbs get debugIsEqual
+
+% Data given in UTF-8 is converted to the bytes of its characters
+{ (Gr\303\274\303\237e) (utf8 dontdraw) posicode /sbs get } (Gr^252^223e) (parse dontdraw) posicode /sbs get debugIsEqual

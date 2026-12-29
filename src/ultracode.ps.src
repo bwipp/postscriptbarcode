@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER ultracode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecprime render renmatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache rsecprime render renmatrix--
 % --DESC: Ultracode
 % --EXAM: Awesome colours!
 % --EXOP: eclevel=EC2
@@ -248,7 +248,7 @@ begin
 
 /ultracode {
 
-    129 dict begin  % 124 entries, sized past a power of two so that a table rounded up to one is not nearly full
+    129 dict begin  % 126 entries, sized past a power of two so that a table rounded up to one is not nearly full
     {
 
     (input.processoptions) //ultracode.before exec
@@ -260,6 +260,8 @@ begin
     /columns -1 def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /start -1 def          % Chosen by the encoder; 257 for raw codewords and revision 1
     /link1 0 def
     /raw false def
@@ -283,6 +285,11 @@ begin
     /global_encoder_defaults //render exec
 
     /barcode exch def
+
+    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
 
     /_render
         dontdraw /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledontdraw known} {pop false} ifelse and
@@ -432,6 +439,8 @@ begin
         /fncvals <<
             /parse parse
             /parsefnc parsefnc
+            /utf8 utf8
+            /assumeeci assumeeci
             /ecicapable true
             (FNC1) fn1
             (FNC3) fn3

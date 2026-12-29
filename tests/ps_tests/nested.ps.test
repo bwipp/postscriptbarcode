@@ -106,6 +106,20 @@
 } /bwipp.renderOrphanedMag isError
 
 %
+% A wrapper that builds its data removes utf8 from its inner encoder's options
+% only: utf8 converts the data of the next encoder called
+%
+{
+    (\(01\)09521234543213) (dontdraw) gs1qrcode pop
+    (Gr\303\274) (utf8 dontdraw) qrcode /pixs get
+} (Gr^252) (parse dontdraw) qrcode /pixs get debugIsEqual
+
+{
+    mark { (\(01\)09521234543213) (eclevel=Z) gs1qrcode } stopped cleartomark
+    (Gr\303\274) (utf8 dontdraw) qrcode /pixs get
+} (Gr^252) (parse dontdraw) qrcode /pixs get debugIsEqual
+
+%
 % Every encoder that delegates to another validates spec options and applies
 % the global spec defaults once, alike for a direct call, the dontdraw option
 % and a host that sets _dontdraw, and a host gets the structure of a direct call

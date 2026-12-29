@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER aztecmesas--
-% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary rsecprime render renlinear renmatrix ean5 ean2 ean13 upca code128 code39 code93 code93i interleaved2of5 azteccode--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder fromutf8 parseinput setanycolor fifocache rsecbinary rsecprime render renlinear renmatrix ean5 ean2 ean13 upca code128 code39 code93 code93i interleaved2of5 azteccode--
 % --DESC: Aztec Mesas
 % --EXAM: 0123456789|This is Aztec Mesas
 % --EXOP: host=code128 twosided layers=2
@@ -97,14 +97,14 @@ begin
 
 % Options that change the encodation of a host; the others belong to the Mesa or the renderer
 /aztecmesas.hostopts [
-    (parse) (parsefnc) (raw) (suppressc) (unlatchextbeforec) (includecheck) (validatecheck) (errorcorrection)
+    (parse) (parsefnc) (utf8) (assumeeci) (raw) (suppressc) (unlatchextbeforec) (includecheck) (validatecheck) (errorcorrection)
 ] readonly def
 
 /aztecmesas.debugopts [ (debugbits) (debugcws) (debugecc) ] readonly def
 
 /aztecmesas {
 
-    96 dict begin
+    98 dict begin
     {
 
     (input.processoptions) //aztecmesas.before exec
@@ -119,6 +119,8 @@ begin
     /readerinit false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /sampos -1 def
     /samtotal -1 def
     /samid () def
@@ -381,6 +383,8 @@ begin
     /aopts <<
         /parse parse
         /parsefnc parsefnc
+        /utf8 utf8
+        /assumeeci assumeeci
         /eclevel eclevel
         /ecaddchars ecaddchars
         /sampos sampos

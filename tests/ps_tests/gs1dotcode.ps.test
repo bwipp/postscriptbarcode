@@ -203,3 +203,9 @@
 { (\(01\)09521234543213) (dontdraw sampos=1 samtotal=2) gs1dotcode } /bwipp.gs1dotcodeStructuredAppend isError
 { (\(01\)09521234543213) (dontdraw sampos=1) gs1dotcode } /bwipp.gs1dotcodeStructuredAppend isError
 { (\(01\)09521234543213) (dontdraw samtotal=2) gs1dotcode } /bwipp.gs1dotcodeStructuredAppend isError
+
+% The data is taken as given: a byte from ^NNN is not decoded again under utf8, nor is a literal one
+{ ((01)09521234543213(90)A^252) (parse dontlint utf8 dontdraw) gs1dotcode /pixs get } ((01)09521234543213(90)A^252) (parse dontlint dontdraw) gs1dotcode /pixs get debugIsEqual
+{ ((01)09521234543213(90)A\303\274) (dontlint utf8 dontdraw) gs1dotcode /pixs get } ((01)09521234543213(90)A\303\274) (dontlint dontdraw) gs1dotcode /pixs get debugIsEqual
+% while the text drawn with it is converted
+{ ((01)09521234543213(90)AB) (utf8 dontdraw) gs1dotcode /opt get /utf8 known 1 array astore } [true] isEqual

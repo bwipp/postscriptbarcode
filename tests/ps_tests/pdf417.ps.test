@@ -722,3 +722,13 @@ s (dontdraw) /bwipp.pdf417dataTooLong er_tmpl
 { (.) (debugcws) pdf417 } [2 887] debugIsEqual
 { (;|||:#) (debugcws) pdf417 } [6 865 21 651 898 435] debugIsEqual
 { (;;;;.:1,) (debugcws) pdf417 } [8 865 0 0 898 524 43 900] debugIsEqual
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^001^002^003) (raw utf8 dontdraw) pdf417 /pixs get } (^001^002^003) (raw dontdraw) pdf417 /pixs get debugIsEqual
+{ (^001^002^003) (raw utf8 assumeeci=convention dontdraw) pdf417 /pixs get } (^001^002^003) (raw dontdraw) pdf417 /pixs get debugIsEqual
+{ (^001^002^003) (raw assumeeci=convention dontdraw) pdf417 /pixs get } (^001^002^003) (raw dontdraw) pdf417 /pixs get debugIsEqual
+{ (^903^901) (ccc columns=4 utf8 dontdraw) pdf417 /pixs get } (^903^901) (ccc columns=4 dontdraw) pdf417 /pixs get debugIsEqual
+{ (^903^901) (ccc columns=4 assumeeci=convention dontdraw) pdf417 /pixs get } (^903^901) (ccc columns=4 dontdraw) pdf417 /pixs get debugIsEqual
+
+% Data given in UTF-8 is converted to the bytes of its characters
+{ (Gr\303\274\303\237e) (utf8 dontdraw) pdf417 /pixs get } (Gr^252^223e) (parse dontdraw) pdf417 /pixs get debugIsEqual

@@ -301,3 +301,9 @@
 { (HTTPS://ID.GS1.ORG/01/09521234543213/22/ABC%2D123?99=XYZ-987) (includetext dontdraw textsize=7) gs1dlqrcode /text1size get } 7.0 isEqual
 { (HTTPS://ID.GS1.ORG/01/09521234543213/22/ABC%2D123?99=XYZ-987) (includetext dontdraw) gs1dlqrcode /text1yoffset get } -4.0 isEqual
 { (HTTPS://ID.GS1.ORG/01/09521234543213/22/ABC%2D123?99=XYZ-987) (includetext dontdraw textyoffset=2) gs1dlqrcode /text1yoffset get } 2.0 isEqual
+
+% The URI is taken as it is given: utf8 does not reach the data
+{ (https://example.com/01/09521234543213?x=\303\274) (utf8 assumeeci=convention dontdraw) gs1dlqrcode /pixs get } (https://example.com/01/09521234543213?x=\303\274) (dontdraw) gs1dlqrcode /pixs get debugIsEqual
+
+% utf8 is kept for the renderer, which converts the text
+{ (https://example.com/01/09521234543213) (utf8 includetext alttext=Gr\303\274\303\237e dontdraw) gs1dlqrcode /opt get /utf8 known 1 array astore } [true] isEqual

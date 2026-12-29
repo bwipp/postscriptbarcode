@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER azteccode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary render renmatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache rsecbinary render renmatrix--
 % --DESC: Aztec Code
 % --EXAM: This is Aztec Code
 % --EXOP: format=full
@@ -388,6 +388,8 @@ begin
     /raw false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /sampos -1 def
     /samtotal -1 def
     /samid () def
@@ -406,6 +408,11 @@ begin
     /global_encoder_defaults //render exec
 
     /barcode exch def
+
+    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
 
     /_render
         dontdraw /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledontdraw known} {pop false} ifelse and
@@ -527,6 +534,8 @@ begin
     /fncvals <<
         /parse parse
         /parsefnc parsefnc
+        /utf8 utf8
+        /assumeeci assumeeci
         /ecicapable true
         (FNC1) fn1
         (FNC@) fna

@@ -207,3 +207,11 @@
 { (^FNC1ABC) (parsefnc readerinit dontdraw) code16k } /bwipp.code16kReaderinitFNC1 isError
 { (^FNC@AABC) (parsefnc readerinit dontdraw) code16k } /bwipp.code16kReaderinitFNC1 isError
 { (^001^033) (raw readerinit dontdraw) code16k } /bwipp.code16kReaderinitRaw isError
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^001^002^003) (raw utf8 dontdraw) code16k /pixs get } (^001^002^003) (raw dontdraw) code16k /pixs get debugIsEqual
+{ (^001^002^003) (raw utf8 assumeeci=convention dontdraw) code16k /pixs get } (^001^002^003) (raw dontdraw) code16k /pixs get debugIsEqual
+{ (^001^002^003) (raw assumeeci=convention dontdraw) code16k /pixs get } (^001^002^003) (raw dontdraw) code16k /pixs get debugIsEqual
+
+% Data given in UTF-8 is converted to the bytes of its characters
+{ (Gr\303\274\303\237e) (utf8 dontdraw) code16k /pixs get } (Gr^252^223e) (parse dontdraw) code16k /pixs get debugIsEqual

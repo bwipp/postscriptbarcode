@@ -1282,3 +1282,34 @@
     (11010111010)      % %C: 38*45+12 = 1722
     (001101)           % D: 13
 ] bitseqs_tmpl
+
+% Data in UTF-8: the default interpretation, ISO/IEC 8859-1, or the convention, UTF-8 without ECI
+{ (Gr\303\274\303\237e) (utf8 dontdraw) qrcode /pixs get } (Gr^252^223e) (parse dontdraw) qrcode /pixs get debugIsEqual
+{ (Gr\303\274\303\237e) (utf8 assumeeci=convention dontdraw) qrcode /pixs get } (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get debugIsEqual
+{ (Gr\303\274\303\237e) (utf8 assumeeci=convention dontdraw version=M3) qrcode /pixs get } (Gr\303\274\303\237e) (dontdraw version=M3) qrcode /pixs get debugIsEqual
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Gr\303\274) (utf8 assumeeci=convention dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /assumeeci get
+    end
+} 26 isEqual
+{  % Reported only where the convention changed the bytes
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Hello) (utf8 assumeeci=convention dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /assumeeci known
+    end
+} false isEqual
+{  % Data after an ECI is in that ECI's interpretation, not the convention
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (^ECI000003Gr\303\274) (utf8 assumeeci=convention parsefnc dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /assumeeci known
+    end
+} false isEqual
+{ (^ECI000003Gr\303\274) (utf8 assumeeci=convention parsefnc dontdraw) qrcode /pixs get } (^ECI000003Gr^252) (parse parsefnc dontdraw) qrcode /pixs get debugIsEqual
+{ (Gr\303\274^ECI000003Gr\303\274) (utf8 assumeeci=convention parsefnc dontdraw) qrcode /pixs get } (Gr\303\274^ECI000003Gr^252) (parse parsefnc dontdraw) qrcode /pixs get debugIsEqual  % The convention up to the ECI, its character set after it
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Gr\303\274) (utf8 dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /assumeeci known
+    end
+} false isEqual

@@ -980,3 +980,12 @@
 { (\(01\)09521234543213) (dontdraw sampos=1) gs1datamatrix } /bwipp.gs1datamatrixStructuredAppend isError
 { (\(01\)09521234543213) (dontdraw samtotal=2) gs1datamatrix } /bwipp.gs1datamatrixStructuredAppend isError
 { (\(01\)09521234543213) (dontdraw samid=1) gs1datamatrix } /bwipp.gs1datamatrixStructuredAppend isError
+
+% The data is taken as given: a byte from ^NNN is not decoded again under utf8, nor is a literal one
+{ ((01)09521234543213(90)A^252) (parse dontlint utf8 dontdraw) gs1datamatrix /pixs get } ((01)09521234543213(90)A^252) (parse dontlint dontdraw) gs1datamatrix /pixs get debugIsEqual
+{ ((01)09521234543213(90)A\303\274) (dontlint utf8 dontdraw) gs1datamatrix /pixs get } ((01)09521234543213(90)A\303\274) (dontlint dontdraw) gs1datamatrix /pixs get debugIsEqual
+% assumeeci without utf8 reaches the inner encoder, which refuses it as it would if called directly
+{ ((01)09521234543213) (assumeeci=convention dontdraw) gs1datamatrix } /bwipp.assumeeciWithoutUtf8 isError
+{ ((01)09521234543213) (utf8 assumeeci=convention dontdraw) gs1datamatrix /pixs get } ((01)09521234543213) (dontdraw) gs1datamatrix /pixs get debugIsEqual
+% while the text drawn with it is converted
+{ ((01)09521234543213(90)AB) (utf8 dontdraw) gs1datamatrix /opt get /utf8 known 1 array astore } [true] isEqual

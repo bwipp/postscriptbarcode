@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER micropdf417--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecprime render renmatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache rsecprime render renmatrix--
 % --DESC: MicroPDF417
 % --EXAM: MicroPDF417
 % --EXOP:
@@ -632,6 +632,8 @@ begin
     /raw false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /sampos -1 def
     /samtotal -1 def
     /samid () def
@@ -652,6 +654,11 @@ begin
     /global_encoder_defaults //render exec
 
     /barcode exch def
+
+    raw cca or ccb or {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
 
     /_render
         dontdraw /uk.co.terryburton.bwipp.global_ctx dup where {exch get /enabledontdraw known} {pop false} ifelse and
@@ -817,6 +824,8 @@ begin
         /fncvals <<
             /parse parse
             /parsefnc parsefnc
+            /utf8 utf8
+            /assumeeci assumeeci
 %            (MAC5) m05    Encoded automatically
 %            (MAC6) m06    Encoded automatically
             (FNC@) //micropdf417.fna

@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER code128--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renlinear--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache render renlinear--
 % --DESC: Code 128
 % --EXAM: Count01234567!
 % --EXOP: includetext
@@ -135,7 +135,7 @@ begin
 
 /code128 {
 
-    65 dict begin  % 63 entries, sized past a power of two so that a table rounded up to one is not nearly full
+    65 dict begin
     {
 
     /dontdraw false def
@@ -145,6 +145,8 @@ begin
     /raw false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /readerinit false def
     /suppressc false def          % Suppress code set C
     /unlatchextbeforec false def  % Suppress extended ASCII with code set C
@@ -165,6 +167,11 @@ begin
     /global_encoder_defaults //render exec
 
     /barcode exch def
+
+    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
 
     barcode length 500 gt {
         /bwipp.code128inputTooLong (The input data is too long) //raiseerror exec
@@ -189,6 +196,8 @@ begin
     /fncvals <<
         /parse parse
         /parsefnc parsefnc
+        /utf8 utf8
+        /assumeeci assumeeci
         (FNC1) //code128.fn1
         (FNC2) //code128.fn2
         (FNC3) //code128.fn3

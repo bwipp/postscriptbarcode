@@ -279,3 +279,9 @@
 % The quiet zones
 { (\(01\)09521234543213\(3103\)000123) (dontdraw) gs1-128 /borderleft get } 10.0 isEqual
 { (\(01\)09521234543213\(3103\)000123) (dontdraw) gs1-128 /borderright get } 10.0 isEqual
+
+% The data is taken as given: a byte from ^NNN is not decoded again under utf8, nor is a literal one
+{ ((01)09521234543213(90)A^252) (parse dontlint utf8 dontdraw) gs1-128 /sbs get } ((01)09521234543213(90)A^252) (parse dontlint dontdraw) gs1-128 /sbs get debugIsEqual
+{ ((01)09521234543213(90)A\303\274) (dontlint utf8 dontdraw) gs1-128 /sbs get } ((01)09521234543213(90)A\303\274) (dontlint dontdraw) gs1-128 /sbs get debugIsEqual
+% while the text drawn with it is converted
+{ ((01)09521234543213(90)AB) (utf8 dontdraw) gs1-128 /opt get /utf8 known 1 array astore } [true] isEqual

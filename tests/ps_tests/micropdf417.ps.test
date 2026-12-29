@@ -625,3 +625,13 @@ s (dontdraw) /bwipp.micropdf417noValidSymbol er_tmpl
 { (.) (debugcws) micropdf417 } [900 887 900 900] debugIsEqual
 { (;|||:#) (debugcws) micropdf417 } [900 865 21 651 898 435 900] debugIsEqual
 { (;;;;.:1,) (debugcws) micropdf417 } [900 865 0 0 898 524 43] debugIsEqual
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^001^002^003) (raw utf8 dontdraw) micropdf417 /pixs get } (^001^002^003) (raw dontdraw) micropdf417 /pixs get debugIsEqual
+{ (^001^002^003) (raw utf8 assumeeci=convention dontdraw) micropdf417 /pixs get } (^001^002^003) (raw dontdraw) micropdf417 /pixs get debugIsEqual
+{ (^001^002^003) (raw assumeeci=convention dontdraw) micropdf417 /pixs get } (^001^002^003) (raw dontdraw) micropdf417 /pixs get debugIsEqual
+{ (^901^901) (cca columns=2 utf8 dontdraw) micropdf417 /pixs get } (^901^901) (cca columns=2 dontdraw) micropdf417 /pixs get debugIsEqual
+{ (^901^901) (ccb columns=2 assumeeci=convention dontdraw) micropdf417 /pixs get } (^901^901) (ccb columns=2 dontdraw) micropdf417 /pixs get debugIsEqual
+
+% Data given in UTF-8 is converted to the bytes of its characters
+{ (Gr\303\274\303\237e) (utf8 dontdraw) micropdf417 /pixs get } (Gr^252^223e) (parse dontdraw) micropdf417 /pixs get debugIsEqual

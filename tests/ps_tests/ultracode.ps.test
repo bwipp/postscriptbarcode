@@ -784,3 +784,11 @@
 { (A.. i) (debugcws) ultracode } [256 5 218 242 48] debugIsEqual
 { (::,..{:.AAi}) (debugcws) ultracode } [265 174 165 143 131 271 230 261 100 6 36 125] debugIsEqual
 { (:o a..:,;,o.) (debugcws) ultracode } [58 265 98 6 5 218 176 226 274 44 139 270] debugIsEqual
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^275^132^248) (raw utf8 dontdraw) ultracode /pixs get } (^275^132^248) (raw dontdraw) ultracode /pixs get debugIsEqual
+{ (^275^132^248) (raw utf8 assumeeci=convention dontdraw) ultracode /pixs get } (^275^132^248) (raw dontdraw) ultracode /pixs get debugIsEqual
+{ (^275^132^248) (raw assumeeci=convention dontdraw) ultracode /pixs get } (^275^132^248) (raw dontdraw) ultracode /pixs get debugIsEqual
+
+% Data given in UTF-8 is converted to the bytes of its characters
+{ (Gr\303\274\303\237e) (utf8 dontdraw) ultracode /pixs get } (Gr^252^223e) (parse dontdraw) ultracode /pixs get debugIsEqual

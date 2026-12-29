@@ -26,6 +26,13 @@ XXXX-XX-XX
 * The linear, stacked and MaxiCode encoders no longer take the modunit option, which drew a symbol at a size other than the one specified.
 * The renderers no longer take the modunit, pixx and pixy options, which drew a symbol at another size or over the wrong grid.
 * The renderers were changed to ignore an option named for the data of a structure, such as sbs, rather than refuse it.
+* The encoders that take free data were enhanced with the utf8 option, which converts data given in UTF-8 to the bytes of its characters in the interpretation in force: the symbology's default, or that of a preceding ECI.
+* Under the utf8 option, where there is no conversion to the character set in force, ASCII text is taken as it is in a character set that holds ASCII, and refused in one that does not, such as UTF-16.
+* The wrapper encoders that process the data before passing it to their inner encoder, such as the GS1 and HIBC encoders, take the data as given under the utf8 option, except EPC QR Code, which converts it to the character set that the data states.
+* The encoders that take the utf8 option were enhanced with the assumeeci option, which converts data before any ECI to the character set that the host receiving the data assumes, encoding no ECI: assumeeci=nnnnnn names that of the character set ECI nnnnnn, given in six digits from 000003 to 000898, such as 000026 for UTF-8, and assumeeci=convention the symbology's convention where it has one, UTF-8 for QR Code, Micro QR Code and Rectangular Micro QR Code.
+* The encoders report a character set given by assumeeci other than the symbology's default.
+* The assumeeci option is refused without the utf8 option (bwipp.assumeeciWithoutUtf8).
+* The utf8 and assumeeci options apply only to the text drawn where the data is raw codewords, including those of a composite component (pdf417 ccc, micropdf417 cca and ccb).
 
 
 2026-12-18

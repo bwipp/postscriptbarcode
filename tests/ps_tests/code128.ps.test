@@ -244,3 +244,9 @@
 { (^FNC1ABC) (parsefnc readerinit dontdraw) code128 } /bwipp.code128ReaderinitFNC1 isError
 { (^FNC@AABC) (parsefnc readerinit dontdraw) code128 } /bwipp.code128ReaderinitFNC1 isError
 { (^104^033^106) (raw readerinit dontdraw) code128 } /bwipp.code128ReaderinitRaw isError
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^104^033^034^035) (raw utf8 dontdraw) code128 /sbs get } (^104^033^034^035) (raw dontdraw) code128 /sbs get debugIsEqual
+{ (^104^033^034^035) (raw utf8 assumeeci=convention dontdraw) code128 /sbs get } (^104^033^034^035) (raw dontdraw) code128 /sbs get debugIsEqual
+{ (^104^033^034^035) (raw assumeeci=convention dontdraw) code128 /sbs get } (^104^033^034^035) (raw dontdraw) code128 /sbs get debugIsEqual
+{ (^104^033^034^035) (raw utf8 includetext alttext=Gr\303\274 dontdraw) code128 /opt get /utf8 known 1 array astore } [true] isEqual  % The text drawn is still converted

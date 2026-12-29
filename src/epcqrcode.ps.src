@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER epcqrcode--
-% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmatrix qrcode--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder fromutf8 parseinput setanycolor fifocache rsecbinary render renmatrix qrcode--
 % --DESC: EPC QR Code
 % --EXAM: BCD^010002^0101^010SCT^010^010Harbour Choir^010DE89370400440532013000^010EUR12.50^010^010^010^010Donation
 % --EXOP: parse
@@ -62,13 +62,14 @@ begin
 
 /epcqrcode {
 
-    26 dict begin
+    33 dict begin  % 29 entries, sized past a power of two so that a table rounded up to one is not nearly full
     {
 
     (encode) //epcqrcode.before exec
 
     /dontdraw false def
     /parse false def
+    /utf8 false def
 
     {null /apply //processoptions exec} stopped {pop stop} if
     /options exch def
@@ -87,7 +88,22 @@ begin
         /parseonly true
         /parsefnc false
     >> def
+    /input barcode def
     barcode fncvals //parseinput exec /barcode exch def
+
+    %
+    % Under utf8, convert the data given to the character set that its third
+    % element states: UTF-8 (1) or ISO/IEC 8859-1 (2). The other parts of
+    % ISO/IEC 8859 (3 to 8) take ASCII only
+    %
+    utf8 {
+        barcode (\n) search { pop pop (\n) search { pop pop } if } if
+        dup length 0 gt { 0 get } { pop 0 } ifelse
+        dup 49 ge 1 index 56 le and {  % Any other character set is refused below
+            dup 49 eq { pop 26 } { 50 eq { 3 } { /ascii } ifelse } ifelse /tgt exch def
+            input << /parse parse /parseonly true /parsefnc false /utf8 true /defaulteci tgt >> //parseinput exec /barcode exch def
+        } { pop } ifelse
+    } if
 
     options /sampos known options /samtotal known or options /samparity known or {
         /bwipp.epcqrcodeStructuredAppend (EPC QR Code does not support Structured Append) //raiseerror exec

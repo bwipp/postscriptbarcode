@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER mailmark--
-% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder fromutf8 parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
 % --DESC: Royal Mail Mailmark
 % --EXAM: JGB 012100123412345678AB19XY1A 0             www.xyz.com
 % --EXOP: type=29
@@ -67,13 +67,15 @@ begin
 
 /mailmark {
 
-    10 dict begin
+    12 dict begin
     {
 
     (encode) //mailmark.before exec
 
     /type (unset) def  % 7, 9 or 29
     /parse false def
+    /utf8 false def
+    /assumeeci (unset) def
     /dontdraw false def
 
     {null /apply //processoptions exec} stopped {pop stop} if
@@ -94,6 +96,8 @@ begin
     %
     /fncvals <<
         /parse parse
+        /utf8 utf8
+        /assumeeci assumeeci
         /parseonly true
         /parsefnc false
     >> def

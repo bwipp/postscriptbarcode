@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER code16k--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renmatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache render renmatrix--
 % --DESC: Code 16K
 % --EXAM: Abcd-1234567890-wxyZ
 % --EXOP:
@@ -211,7 +211,7 @@ begin
 
 /code16k {
 
-    79 dict begin
+    80 dict begin
     {
 
     /dontdraw false def
@@ -224,6 +224,8 @@ begin
     /raw false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /readerinit false def
     /strictspec false def
     /propspec false def
@@ -241,6 +243,11 @@ begin
     /global_encoder_defaults //render exec
 
     /barcode exch def
+
+    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
 
     barcode length 500 gt {
         /bwipp.code16kinputTooLong (The input data is too long) //raiseerror exec
@@ -339,6 +346,8 @@ begin
         /fncvals <<
             /parse parse
             /parsefnc parsefnc
+            /utf8 utf8
+            /assumeeci assumeeci
             (FNC1) //code16k.fn1
             (FNC2) //code16k.fn2
             (FNC3) //code16k.fn3

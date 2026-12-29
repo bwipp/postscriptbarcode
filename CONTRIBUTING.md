@@ -513,21 +513,28 @@ wrapper reads the option itself, or sets it in `changes`.
 
 `tests/ps_tests/wrappers.ps.test` states, for each option of an inner encoder
 that changes what is encoded (`includecheck`, `includecheckintext`,
-`validatecheck`, `parse`, `parsefnc`), whether the user's option applies or
-is ignored, for each wrapper that passes the user's options and neither reads
-the option itself and sets it nor removes it with a flag, and tests each. A
-wrapper that hands its hosts only the options named in a list, as
-`aztecmesas.hostopts` does, lists every such option that a host declares,
-other than `includecheckintext`, as it draws none of its hosts' text.
+`validatecheck`, `parse`, `parsefnc`, `utf8`, `assumeeci`), whether the
+user's option applies or is ignored, for each wrapper that passes the user's
+options and neither reads the option itself and sets it nor removes it with a
+flag, and tests each. A wrapper that hands its hosts only the options named in
+a list, as `aztecmesas.hostopts` does, lists every such option that a host
+declares, other than `includecheckintext`, as it draws none of its hosts'
+text.
 
 `flags` states what the wrapper has done, which the inner encoder must not do
 again:
 
 - `/inputprocessed`: the data passed is not the user's data, or a part split
   from it, since the wrapper decoded or built it, so the user's input options
-  (`parse`, `parsefnc`) are removed. A wrapper that only checks or lints the
-  user's data, even with `parse` honoured, and passes it on unchanged gives no
-  flag, leaving the inner encoder to decode the data as the user gave it.
+  (`parse`, `parsefnc`, `utf8` and, with `utf8`, `assumeeci`) are removed;
+  `assumeeci` without `utf8` is passed on, so that an inner encoder that
+  takes it refuses it, as it would if called directly. A wrapper that builds
+  its data from the user's and takes `utf8` converts the data itself, as
+  `mailmark` does with `parseinput`; one that does not take `utf8` takes the
+  data as given. A wrapper that only checks or lints the user's data, even
+  with `parse` honoured, and passes it on unchanged gives no flag, leaving the
+  inner encoder to decode and convert the data as the user gave it. Either way
+  the data is converted once.
 - `/passspec`: the wrapper resolved the spec, possibly from an AST that only
   it knows (see "Wrapper framework" below), and the inner encoder draws the
   whole symbol to it. The wrapper declares the spec options, `width` and

@@ -32,16 +32,24 @@
 % IN THE SOFTWARE.
 
 % --BEGIN RESOURCE parseinput--
-% --REQUIRES preamble raiseerror setuphooks--
+% --REQUIRES preamble raiseerror setuphooks fromutf8--
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-7 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
+dup /fromutf8 dup /uk.co.terryburton.bwipp findresource put
 begin
 
 /parseinput [/before /after] //setuphooks exec
+
+%
+% Under utf8, a caret that is text must be held by the character set in force
+%
+/parseinput.caret {  % string => string
+    utf8 { { (^) tgt //fromutf8 exec pop } stopped { pop stop } if } if
+} bind def
 
 /parseinput.latevars dup 1 dict def load /init {
 
@@ -81,7 +89,7 @@ begin
 
 /parseinput {
 
-    13 dict begin
+    24 dict begin
     {
 
     /fncvals exch def
@@ -101,6 +109,39 @@ begin
         } if
     } { pop pop false } ifelse def fncvals exch undef
 
+    % Data in UTF-8 converts to the interpretation in force: the symbology's
+    % default (defaulteci), one that the host assumes (assumeeci), which can
+    % be the symbology's convention (conventioneci), or the character set of
+    % the ECI that precedes it
+    /utf8 false def
+    /assumed false def
+    /assumedused false def
+    fncvals /utf8 known fncvals /assumeeci known or {
+        /utf8 fncvals /utf8 known { fncvals /utf8 get } { false } ifelse def
+        /assumeeci fncvals /assumeeci known { fncvals /assumeeci get } { (unset) } ifelse def
+        /defaulteci fncvals /defaulteci known { fncvals /defaulteci get } { 3 } ifelse def
+        /conventioneci fncvals /conventioneci known { fncvals /conventioneci get } { -1 } ifelse def
+        [/utf8 /assumeeci /defaulteci /conventioneci] { fncvals exch undef } forall
+        /tgt defaulteci def
+        assumeeci (unset) ne {
+            utf8 not {
+                /bwipp.assumeeciWithoutUtf8 (assumeeci applies only to data given in UTF-8, with utf8) //raiseerror exec
+            } if
+            assumeeci (convention) eq {
+                conventioneci 0 ge { /tgt conventioneci def } if
+            } {
+                assumeeci length 6 ne
+                true assumeeci { dup 48 lt exch 57 gt or { pop false } if } forall not or
+                { true } { assumeeci cvi dup 3 lt exch 898 gt or } ifelse {
+                    /bwipp.assumeeciBadValue (assumeeci must be convention or a six-digit character set ECI, 000003 to 000898) //raiseerror exec
+                } if
+                /tgt assumeeci cvi def
+            } ifelse
+            /assumed tgt defaulteci ne def
+            /assumedeci tgt def
+        } if
+    } if
+
     //parseinput.latevars /init get exec
 
     (input.parse) //parseinput.before exec
@@ -110,6 +151,12 @@ begin
     /fnc1secondseen false def
     barcode {  % loop
         (^) search exch
+        utf8 {
+            assumed {
+                dup { 128 ge { /assumedused true def exit } if } forall
+            } if
+            { tgt //fromutf8 exec } stopped { { pop pop } if stop } if
+        } if
         % Copy characters up to a "^"
         dup length exch
         msg exch j exch [ exch {} forall ] putinterval
@@ -118,9 +165,11 @@ begin
             pop
             1 {  % common exit
 
+                /rl 1 index length def
                 parse not parsefnc not and {  % "^" as is
                     msg j 94 put
                     /j j 1 add def
+                    //parseinput.caret exec
                     exit
                 } if
 
@@ -171,10 +220,11 @@ begin
                     } if
                 } if
 
-                parseonly
-                parsefnc not or
-                msg j 1 sub get 94 ne  % Carat was substituted away
-                or {exit} if
+                msg j 1 sub get 94 ne {exit} if  % Carat was substituted away
+                parseonly parsefnc not or {
+                    dup length rl eq { //parseinput.caret exec } if  % Not ^094
+                    exit
+                } if
 
                 % parsefnc
                 /j j 1 sub def
@@ -185,6 +235,7 @@ begin
                 dup 0 get 94 eq {  % "^^" -> "^"
                     msg j 94 put
                     /j j 1 add def
+                    //parseinput.caret exec
                     dup length 1 sub 1 exch getinterval
                     exit
                 } if
@@ -209,6 +260,7 @@ begin
                         pop pop
                         /bwipp.invalidECI (ECI must be 000000 to 811799) //raiseerror exec
                     } if
+                    dup neg /tgt exch def /assumed false def
                     1000000 sub
                     msg exch j exch put
                     /j j 1 add def
@@ -268,6 +320,14 @@ begin
         j string
         0 1 j 1 sub { 1 index exch dup msg exch get put } for
     } ifelse
+
+    assumedused {
+        /uk.co.terryburton.bwipp.report where {
+            /uk.co.terryburton.bwipp.report get dup type /dicttype eq { dup wcheck } { false } ifelse {
+                /assumeeci assumedeci put
+            } { pop } ifelse
+        } if
+    } if
 
     (input.parse) //parseinput.after exec
 

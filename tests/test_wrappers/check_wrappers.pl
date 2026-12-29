@@ -115,14 +115,15 @@ sub reach {
 
 # The options of an inner encoder that change what is encoded, and how the
 # wrappers hand them on
-my @encoding = qw(includecheck includecheckintext validatecheck parse parsefnc);
-my @inputopts = qw(parse parsefnc);
+my @encoding = qw(includecheck includecheckintext validatecheck parse parsefnc utf8 assumeeci);
+my @inputopts = qw(parse parsefnc utf8);
+my @refusedopts = qw(assumeeci);  # Removed with utf8, else passed on to be refused
 my %handoff;
 {
     open(my $fh, '<', 'tests/ps_tests/wrappers.ps.test') || die 'Unable to open tests/ps_tests/wrappers.ps.test';
     my $table = join('', <$fh>);
     close($fh);
-    $handoff{"$1 $2"} = $3 while $table =~ m{\[\s*/(\S+)\s+\((\w+)\)\s+/(applies|ignored)\s}g;
+    $handoff{"$1 $2"} = $3 while $table =~ m{\[\s*/(\S+)\s+\((\w+)(?:=[^)]*)?\)\s+/(applies|ignored)\s}g;
 }
 my %handoffwanted;
 
@@ -249,7 +250,7 @@ for my $name (sort keys %src) {
             push @problems, "$name: declares $opt $wd->{$opt}, which it neither reads nor changes, so $inner sees its own default, $id->{$opt}";
         }
         for my $opt (grep { encopts($src{$inner})->{$_} } @encoding) {
-            next if $flag{inputprocessed} && grep { $_ eq $opt } @inputopts;
+            next if $flag{inputprocessed} && grep { $_ eq $opt } @inputopts, @refusedopts;
             next if $own->{$opt} && $changed{$opt};
             $handoffwanted{"$name $opt"} = 1;
             if (!$handoff{"$name $opt"}) {

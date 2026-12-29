@@ -2091,3 +2091,41 @@
 { (^FNC1ABC) (parsefnc readerinit dontdraw) datamatrix } /bwipp.datamatrixReaderinitFNC1 isError
 { (^FNC@TABC) (parsefnc readerinit dontdraw) datamatrix } /bwipp.datamatrixReaderinitFNC1 isError
 { (ABC) (readerinit sampos=1 samtotal=2 samid=1 dontdraw) datamatrix } /bwipp.datamatrixSAMprog isError
+
+% Data in UTF-8 is converted to the default interpretation, ISO/IEC 8859-1
+{ (Gr\303\274\303\237e) (utf8 dontdraw) datamatrix /pixs get } (Gr^252^223e) (parse dontdraw) datamatrix /pixs get debugIsEqual
+{ (Gr\303\274\303\237e) (utf8 assumeeci=convention dontdraw) datamatrix /pixs get } (Gr^252^223e) (parse dontdraw) datamatrix /pixs get debugIsEqual
+{ (^ECI000026\342\202\254) (utf8 parsefnc dontdraw) datamatrix /pixs get } (^ECI000026^226^130^172) (parse parsefnc dontdraw) datamatrix /pixs get debugIsEqual
+{ (\342\202\254) (utf8 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError
+{ (Gr\303\274) (assumeeci=convention dontdraw) datamatrix } /bwipp.assumeeciWithoutUtf8 isError
+
+% Data in UTF-8 converted to the character set of an ECI that the host assumes, encoding no ECI
+{ (Gr\303\274\303\237e) (utf8 assumeeci=000026 dontdraw) datamatrix /pixs get } (Gr\303\274\303\237e) (dontdraw) datamatrix /pixs get debugIsEqual
+{ (Gr\303\274\303\237e) (utf8 assumeeci=000003 dontdraw) datamatrix /pixs get } (Gr^252^223e) (parse dontdraw) datamatrix /pixs get debugIsEqual
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Gr\303\274) (utf8 assumeeci=000026 dontdraw) datamatrix pop
+    uk.co.terryburton.bwipp.report /assumeeci get
+    end
+} 26 isEqual
+{  % The default is not reported
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Gr\303\274) (utf8 assumeeci=000003 dontdraw) datamatrix pop
+    uk.co.terryburton.bwipp.report /assumeeci known
+    end
+} false isEqual
+{ (Gr\303\274) (utf8 assumeeci=000007 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % No conversion to ISO/IEC 8859-5
+{ (ABC) (utf8 assumeeci=000025 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % ASCII is not as it is in UTF-16BE
+{ (Gr\303\274) (utf8 assumeeci=latin1 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
+{ (Gr\303\274) (utf8 assumeeci=1000000 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
+{ (Gr\303\274) (utf8 assumeeci=26 dontdraw) datamatrix } [/bwipp.assumeeciBadValue (assumeeci must be convention or a six-digit character set ECI, 000003 to 000898)] isErrorInfo  % Six digits
+{ (Gr\303\274) (utf8 assumeeci=000002 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
+{ (Gr\303\274) (utf8 assumeeci=000899 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError  % Binary data, not a character set
+{ (ABC) (utf8 assumeeci=000898 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % In range, without a conversion
+{ (Gr\303\274) (utf8 assumeeci= dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
+{ (Gr\303\274) (utf8 assumeeci dontdraw) datamatrix } /bwipp.invalidOptionType isError
+
+% utf8 and assumeeci describe the characters of the data, not raw codewords
+{ (^065^066) (raw utf8 dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual
+{ (^065^066) (raw utf8 assumeeci=convention dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual
+{ (^065^066) (raw assumeeci=convention dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual

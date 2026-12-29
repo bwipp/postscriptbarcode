@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER posicode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renlinear renmatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 parseinput setanycolor fifocache render renlinear renmatrix--
 % --DESC: PosiCode
 % --EXAM: ABC123
 % --EXOP: version=b inkspread=-0.5 parsefnc includetext
@@ -220,7 +220,7 @@ begin
 
 /posicode {
 
-    78 dict begin
+    80 dict begin
     {
 
     (encode) //posicode.before exec
@@ -238,6 +238,8 @@ begin
     /raw false def
     /parse false def
     /parsefnc false def
+    /utf8 false def
+    /assumeeci (unset) def
     /readerinit false def
 
     /propspec false def
@@ -310,6 +312,10 @@ begin
     } if
 
     raw {/encoding (raw) def} if
+    encoding (raw) eq {  % Raw codewords are not text, so utf8 applies only to the text drawn
+        /utf8 false def
+        /assumeeci (unset) def
+    } if
     encoding (raw) ne encoding (auto) ne and {
         /bwipp.posicodeBadEncoding (The encoding must be auto or raw) //raiseerror exec
     } if
@@ -355,6 +361,8 @@ begin
         /fncvals <<
             /parse parse
             /parsefnc parsefnc
+            /utf8 utf8
+            /assumeeci assumeeci
             (FNC1) //posicode.fn1
             (FNC2) //posicode.fn2
             (FNC3) //posicode.fn3
