@@ -987,7 +987,7 @@ that have their own AST entry must:
 Simple wrappers without their own AST (code32, hibccode128, etc.) need no
 spec handling and give neither spec flag: the user's spec options reach the
 inner encoder, which reads the global spec defaults, applies its own AST and
-validates the spec options. Their `height` should default to -1.0 (sentinel)
+validates the spec options. Any `height` they declare should default to -1.0 (sentinel)
 so propspec/strictspec can derive via the inner encoder.
 
 **Composite wrappers** call both a linear encoder and gs1-cc: the linear
