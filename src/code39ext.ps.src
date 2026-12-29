@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER code39ext--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renlinear code39--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache render renlinear code39--
 % --DESC: Code 39 Extended
 % --EXAM: Code39 Ext!
 % --EXOP: includetext includecheck includecheckintext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code39 dup /uk.co.terryburton.bwipp findresource put
@@ -101,8 +102,6 @@ begin
 
     /barlen barcode length def
 
-    options (parse) undef
-
     %
     % Validate the input
     %
@@ -129,8 +128,7 @@ begin
     %
     % Get the result of encoding with code39
     %
-    /uk.co.terryburton.bwipp._dontdraw true def
-    newcode options //code39 exec /args exch def
+    newcode options << >> [/inputprocessed] //code39 //callencoder exec /args exch def
 
     %
     % Replace data portion of txt text string with original characters
@@ -141,7 +139,6 @@ begin
         txtstr hidestars { 0 } { 1 } ifelse newtext putinterval
         args (txt) txt put
     } if
-    args (opt) options put
     args
 
     (encode) //code39ext.after exec

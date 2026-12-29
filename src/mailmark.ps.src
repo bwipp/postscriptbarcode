@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER mailmark--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
 % --DESC: Royal Mail Mailmark
 % --EXAM: JGB 012100123412345678AB19XY1A 0             www.xyz.com
 % --EXOP: type=29
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /datamatrix dup /uk.co.terryburton.bwipp findresource put
@@ -98,8 +99,6 @@ begin
     >> def
     barcode fncvals //parseinput exec /barcode exch def
     /barlen barcode length def
-    options (parse) undef
-    options (parsefnc) undef
 
     %
     % Map the given type to a format and version of Data Matrix
@@ -123,14 +122,12 @@ begin
     %
     % Get the result of encoding with datamatrix
     %
-    options (version) version put
-    options (format) format put
-    options (c40headerlength) 45 put
+    barcode options <<
+        (version) version
+        (format) format
+        (c40headerlength) 45
+    >> [/inputprocessed] //datamatrix //callencoder exec /args exch def
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //datamatrix exec /args exch def
-
-    args (opt) options put
     args
 
     (encode) //mailmark.after exec

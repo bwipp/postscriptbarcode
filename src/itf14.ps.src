@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER itf14--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache render renlinear interleaved2of5--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder setanycolor fifocache render renlinear interleaved2of5--
 % --DESC: ITF-14
 % --EXAM: 0 952 1234 54321 3
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /interleaved2of5 dup /uk.co.terryburton.bwipp findresource put
@@ -164,29 +165,16 @@ begin
     options (borderright) borderright put
     options (bordertop) bordertop put
     options (borderbottom) borderbottom put
-    options (height) height put
     options (text1yoffset) text1yoffset put
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (ast) undef
-    options (mag) undef
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
-    options (includecheck) false put  % The check digit is already in the data
-    options (validatecheck) false put
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    barcode options //interleaved2of5 exec /args exch def
+    barcode options <<
+        (height) height
+        (includecheck) false  % The check digit is already in the data
+        (validatecheck) false
+    >> [/inputprocessed /passspec] //interleaved2of5 //callencoder exec /args exch def
 
     args (txt) [ [text text1xoffset text1yoffset text1font text1size] ] put
     args (text1xalign) (center) put
-    args (opt) options put
     args
 
     (encode) //itf14.after exec

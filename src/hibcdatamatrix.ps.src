@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER hibcdatamatrix--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput hibcprocess setanycolor fifocache rsecbinary render renmatrix datamatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput hibcprocess setanycolor fifocache rsecbinary render renmatrix datamatrix--
 % --DESC: HIBC Data Matrix
 % --EXAM: A999BJC5D6E71
 % --EXOP:
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /hibcprocess dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /datamatrix dup /uk.co.terryburton.bwipp findresource put
@@ -88,12 +89,8 @@ begin
     %
     % Get the result of encoding with datamatrix
     %
-    options (validatecheck) false put
+    barcode options << (validatecheck) false >> [/inputprocessed] //datamatrix //callencoder exec /args exch def
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //datamatrix exec /args exch def
-
-    args (opt) options put
     args
 
     (encode) //hibcdatamatrix.after exec

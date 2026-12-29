@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER aztecmesas--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary rsecprime render renlinear renmatrix ean5 ean2 ean13 upca code128 code39 code93 code93i interleaved2of5 azteccode--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary rsecprime render renlinear renmatrix ean5 ean2 ean13 upca code128 code39 code93 code93i interleaved2of5 azteccode--
 % --DESC: Aztec Mesas
 % --EXAM: 0123456789|This is Aztec Mesas
 % --EXOP: host=code128 twosided layers=2
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-20 dict
+21 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
@@ -247,9 +248,7 @@ begin
     } forall
     hostdef /checks get { hostopts (includecheck) true put } if  % The Mesa format counts its check characters
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    primary hostopts hostdef /enc get exec /hostsym exch def
+    primary hostopts << >> [/specresolved] hostdef /enc get //callencoder exec /hostsym exch def
     hostdef /checks get { /checkdigit null /report //render exec } if  % Not added on the user's behalf
 
     % Element widths in modules, ending with a bar
@@ -397,7 +396,7 @@ begin
         /maxdcw //aztecmesas.maxdcw
         /modeflags twosided { 1024 } { 0 } ifelse readerinit { 512 or } if
     >> def
-    supplement aopts //azteccode exec /mesasym exch def
+    supplement aopts << >> [/specresolved] //azteccode //callencoder exec /mesasym exch def
 
     /L mesasym /layers get def
     /bpcw mesasym /bpcw get def

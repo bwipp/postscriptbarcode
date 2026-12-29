@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER coop2of5--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache render renlinear code2of5--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder setanycolor fifocache render renlinear code2of5--
 % --DESC: COOP 2 of 5
 % --EXAM: 01234567
 % --EXOP: includetext includecheck includecheckintext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-7 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code2of5 dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
@@ -72,12 +73,8 @@ begin
     %
     % Get the result of encoding with code2of5 with version=coop
     %
-    options (version) (coop) put
+    barcode options << (version) (coop) >> [] //code2of5 //callencoder exec /args exch def
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //code2of5 exec /args exch def
-
-    args (opt) options put
     args
 
     (encode) //coop2of5.after exec

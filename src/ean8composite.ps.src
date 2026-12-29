@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER ean8composite--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix ean5 ean2 ean8 micropdf417 pdf417 gs1-cc--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix ean5 ean2 ean8 micropdf417 pdf417 gs1-cc--
 % --DESC: EAN-8 Composite
 % --EXAM: 95200002|(21)A12345678
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /ean8 dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-cc dup /uk.co.terryburton.bwipp findresource put
@@ -106,24 +107,11 @@ begin
     %
     /ean8composite ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
-    options (ast) undef
-    options (mag) undef
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
 
     %
     % Get the result of encoding with ean8 and gs1-cc
     %
-    options (lintype) (ean8) put
     options (inkspreadv) 0.0 put
-    options (dontlint) true put
 
     %
     % Lint with a fake AI (01)
@@ -136,9 +124,7 @@ begin
     %
     % Generate metrics for the linear part
     %
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    linear options //ean8 exec
+    linear options << >> [/passspec] //ean8 //callencoder exec
     /linsym exch def
     /sbs linsym /sbs get def
     /bhs linsym /bhs get def
@@ -148,10 +134,7 @@ begin
     %
     % Generate metrics for the 2D part
     %
-    options (strictspec) undef
-    options (loosespec) undef
-    options (propspec) undef
-    comp options //gs1-cc exec /compsym exch def
+    comp options << (lintype) (ean8) (dontlint) true >> [/specresolved] //gs1-cc //callencoder exec /compsym exch def
     /ccpixs compsym /pixs get def
     /ccrowheights compsym /rowheights get def
     /ccpixx compsym /pixx get def

@@ -1,0 +1,134 @@
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% vim: set sw=4 sts=4 et:
+%
+% Copyright (c) 2026 Terry Burton
+%
+
+/callencoder dup /uk.co.terryburton.bwipp findresource def
+
+%
+% An inner encoder that returns what it was given and the markers it sees
+%
+/marker { dup where { exch get } { pop false } ifelse } def
+/inner {
+    2 dict begin
+    /o exch def /d exch def
+    <<
+        /data d
+        /opts o
+        /dontdraw /uk.co.terryburton.bwipp._dontdraw marker
+        /specresolved /uk.co.terryburton.bwipp._specresolved marker
+    >>
+    end
+} def
+/allkeys [ /ast /format /hdim /hnom /includetext /loosespec /mag /modunit /parse /parsefnc /propspec /strictspec /xdim /xmax /xmin /xnom ] def
+/present {  % dict -> array of the names in allkeys that it holds, as strings
+    [ exch //allkeys { 2 copy known { 64 string cvs exch } { pop } ifelse } forall pop ]
+} def
+
+/userspec << /parse true /parsefnc true /strictspec true /loosespec false /propspec true /xdim 0.4 /hdim 10 /xnom 0.3 /xmin 0.2 /xmax 0.5 /hnom 5 /modunit 2 /ast (gs1.sst2) /mag 1.5 /includetext true >> def
+
+%
+% The data passes unchanged, the inner encoder gets the structure marker but
+% no spec marker without a spec flag, and the structure carries the caller's
+% options as opt, not the inner encoder's
+%
+{ (ABC) userspec << >> [] //inner //callencoder exec /data get } (ABC) isEqual
+{ (ABC) userspec << >> [] //inner //callencoder exec dup /dontdraw get exch /specresolved get 2 array astore } [true false] isEqual
+{ (ABC) userspec << /format (rectangle) >> [] //inner //callencoder exec /opt get userspec eq } true isEqual
+
+%
+% Without flags the inner encoder gets the caller's options as they are
+%
+{ (ABC) userspec << >> [] //inner //callencoder exec /opts get length } userspec length isEqual
+
+%
+% The caller's options are untouched
+%
+{ (ABC) userspec << /format (rectangle) /includetext null >> [/inputprocessed /specresolved] //inner //callencoder exec pop userspec length } userspec length isEqual
+
+%
+% changes set an option, or remove it with null, after the flags
+%
+{ (ABC) userspec << /format (rectangle) /includetext null >> [] //inner //callencoder exec /opts get dup /format get exch /includetext known 2 array astore } [(rectangle) false] isEqual
+{ (ABC) userspec << /parsefnc true >> [/inputprocessed] //inner //callencoder exec /opts get dup /parse known exch /parsefnc get 2 array astore } [false true] isEqual
+
+%
+% /inputprocessed removes the user's input options
+%
+{ (ABC) userspec << >> [/inputprocessed] //inner //callencoder exec /opts get dup /parse known exch /parsefnc known 2 array astore } [false false] isEqual
+
+%
+% /specresolved removes the user's spec options and sets the spec marker
+%
+{ (ABC) userspec << >> [/specresolved] //inner //callencoder exec /opts get present } [(includetext) (parse) (parsefnc)] isEqual
+{ (ABC) userspec << /modunit 2 >> [/specresolved] //inner //callencoder exec /opts get /modunit get } 2 isEqual
+{ (ABC) userspec << >> [/specresolved] //inner //callencoder exec /specresolved get } true isEqual
+
+%
+% /passspec gives the spec that the caller resolved, with hnom magnified, in
+% place of the user's, passes the user's spec options that the caller does not
+% resolve, and sets the spec marker
+%
+/resolved << /strictspec true /loosespec false /propspec false /xdim 0.6 /xnom 0.4 /xmin 0.3 /xmax 0.7 /hdim 12.0 /hnom 8.0 /mag 1.5 /modunit 1 >> def
+/fromwrapper {  % wrapperdict -> inner encoder's structure, called from a wrapper with that dict
+    begin (ABC) userspec << >> [/passspec] //inner //callencoder exec end
+} def
+{ resolved fromwrapper /opts get present }
+    [(hdim) (hnom) (includetext) (loosespec) (modunit) (parse) (parsefnc) (propspec) (strictspec) (xdim) (xmax) (xmin) (xnom)] isEqual
+{ resolved fromwrapper /opts get [ exch dup /xdim get exch dup /hnom get exch dup /propspec get exch /modunit get ] } [0.6 12.0 false 1] isEqual
+{ resolved fromwrapper /specresolved get } true isEqual
+{ resolved dup length dict copy dup /hnom -1.0 put fromwrapper /opts get /hnom get } -1.0 isEqual
+{ resolved dup length dict copy dup /hdim undef fromwrapper /opts get /hdim get } 10 isEqual  % Left to the inner encoder
+
+%
+% The markers do not outlive the call, including when the inner encoder raises
+% an error, and the dictionary stack is restored
+%
+{ (ABC) userspec << >> [/passspec] //inner //callencoder exec pop /uk.co.terryburton.bwipp._specresolved marker /uk.co.terryburton.bwipp._dontdraw marker 2 array astore } [false false] isEqual
+{ countdictstack mark (ABC) userspec << >> [/passspec] { 1 0 div } //callencoder stopped pop cleartomark countdictstack eq /uk.co.terryburton.bwipp._specresolved marker 2 array astore } [true false] isEqual
+
+%
+% A flag that is not one of the three is refused
+%
+{ (ABC) userspec << >> [/nested] //inner //callencoder exec } /bwipp.callencoderUnknownFlag isError
+{ (ABC) userspec << >> [/specresolved /passspec] //inner //callencoder exec } /bwipp.callencoderSpecFlags isError
+
+%
+% No call changes the caller's options
+%
+/snapshot { [ exch //allkeys { 2 copy known { 2 copy get exch pop exch } { pop } ifelse } forall pop ] } def
+/before userspec snapshot def
+{
+    resolved fromwrapper pop
+    (ABC) userspec << (format) (rectangle) >> [/inputprocessed /specresolved] //inner //callencoder exec pop
+    userspec snapshot
+} before isEqual
+
+%
+% changes accepts the string keys that wrappers use
+%
+{ (ABC) userspec << (format) (rectangle) (includetext) null >> [] //inner //callencoder exec /opts get dup /format get exch /includetext known 2 array astore } [(rectangle) false] isEqual
+
+%
+% Neither stack keeps anything from a call that fails, in the flag check or in
+% the inner encoder
+%
+{ count countdictstack (ABC) userspec << >> [/nested] //inner //callencoder stopped pop countdictstack eq exch count 2 sub eq 2 array astore } [true true] isEqual
+{ count countdictstack (ABC) << (eclevel) (Z) >> << >> [] /qrcode /uk.co.terryburton.bwipp findresource //callencoder stopped pop countdictstack eq exch count 2 sub eq 2 array astore } [true true] isEqual
+
+%
+% A host's _dontdraw outlives the call, and an inner call without a spec flag
+% sees the _specresolved of the call around it
+%
+{
+    1 dict begin /uk.co.terryburton.bwipp._dontdraw true def
+    (ABC) userspec << >> [] //inner //callencoder exec pop
+    /uk.co.terryburton.bwipp._dontdraw marker
+    end
+} true isEqual
+{
+    (ABC) userspec << >> [/specresolved] { pop pop (DEF) << >> << >> [] //inner //callencoder exec } //callencoder exec /specresolved get
+} true isEqual

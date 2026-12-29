@@ -31,9 +31,8 @@
 % CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 % IN THE SOFTWARE.
 
-
 % --BEGIN ENCODER epcqrcode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary render renmatrix qrcode--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmatrix qrcode--
 % --DESC: EPC QR Code
 % --EXAM: BCD^010002^0101^010SCT^010^010Harbour Choir^010DE89370400440532013000^010EUR12.50^010^010^010^010Donation
 % --EXOP: parse
@@ -42,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /qrcode dup /uk.co.terryburton.bwipp findresource put
@@ -88,8 +88,6 @@ begin
         /parsefnc false
     >> def
     barcode fncvals //parseinput exec /barcode exch def
-    options (parse) undef
-    options (parsefnc) undef
 
     options /sampos known options /samtotal known or options /samparity known or {
         /bwipp.epcqrcodeStructuredAppend (EPC QR Code does not support Structured Append) //raiseerror exec
@@ -103,8 +101,6 @@ begin
             /bwipp.epcqrcodeBadEclevel (EPC QR Code requires error correction level M) //raiseerror exec
         } if
     } if
-    options (eclevel) (M) put
-    options (fixedeclevel) true put
 
     barcode length //epcqrcode.maxbytes gt {
         /bwipp.epcqrcodeBadLength (EPC QR Code data must not exceed 331 bytes) //raiseerror exec
@@ -268,10 +264,8 @@ begin
     %
     % Get the result of encoding with qrcode
     %
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //qrcode exec /args exch def
+    barcode options << (eclevel) (M) (fixedeclevel) true >> [/inputprocessed] //qrcode //callencoder exec /args exch def
 
-    args (opt) options put
     args
 
     (encode) //epcqrcode.after exec

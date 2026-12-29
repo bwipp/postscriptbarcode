@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER gs1northamericancoupon--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput gs1process setanycolor fifocache render renlinear renmatrix databarexpanded databarexpandedstacked--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput gs1process setanycolor fifocache render renlinear renmatrix databarexpanded databarexpandedstacked--
 % --DESC: GS1 North American Coupon
 % --EXAM: (8110)106141416543213500110000310123196000
 % --EXOP: includetext segments=8
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
@@ -150,16 +151,6 @@ begin
     /gs1northamericancoupon ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
 
-    % Get the result of encoding with databarexpandedstacked
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (ast) undef
-    options (mag) undef
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (modunit) modunit put
     includetext {
         options (text1)       text1       (unset) eq { coupontext } { text1       } ifelse put
         options (text1font)   text1font   (unset) eq { /Helvetica } { text1font   } ifelse put
@@ -170,11 +161,9 @@ begin
         options (text1yoffset) text1yoffset null eq { 3 } { text1yoffset } ifelse put
     } if
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    barcode options //databarexpandedstacked exec /args exch def
+    % Get the result of encoding with databarexpandedstacked
+    barcode options << >> [/passspec] //databarexpandedstacked //callencoder exec /args exch def
 
-    args (opt) options put
     args
 
     (encode) //gs1northamericancoupon.after exec

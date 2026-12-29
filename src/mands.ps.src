@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER mands--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache render renlinear ean2 ean5 ean8--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder setanycolor fifocache render renlinear ean2 ean5 ean8--
 % --DESC: Marks & Spencer
 % --EXAM: 0642118
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-7 dict
+8 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /ean8 dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
@@ -86,8 +87,7 @@ begin
     %
     % Get the result of encoding with ean8
     %
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //ean8 exec /args exch def
+    barcode options << >> [/inputprocessed] //ean8 //callencoder exec /args exch def
 
     %
     % Remove the centre guard
@@ -119,7 +119,6 @@ begin
         txt 9 get 0 (S) put txt 9 get 1 69 put
         args (txt) txt put
     } if
-    args (opt) options put
     args
 
     (encode) //mands.after exec

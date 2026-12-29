@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER upcecomposite--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix ean5 ean2 upce micropdf417 pdf417 gs1-cc--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix ean5 ean2 upce micropdf417 pdf417 gs1-cc--
 % --DESC: UPC-E Composite
 % --EXAM: 01234558|(15)021231
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-12 dict
+13 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /upce dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-cc dup /uk.co.terryburton.bwipp findresource put
@@ -106,21 +107,8 @@ begin
     %
     /upcecomposite ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
-    options (ast) undef
-    options (mag) undef
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
 
-    options (lintype) (upce) put
     options (inkspreadv) 0.0 put
-    options (dontlint) true put
 
     %
     % Lint with a fake AI (01)
@@ -133,9 +121,7 @@ begin
     %
     % Generate metrics for the linear part
     %
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    linear options //upce exec
+    linear options << >> [/passspec] //upce //callencoder exec
     /linsym exch def
     /sbs linsym /sbs get def
     /bhs linsym /bhs get def
@@ -145,10 +131,7 @@ begin
     %
     % Generate metrics for the 2D part
     %
-    options (strictspec) undef
-    options (loosespec) undef
-    options (propspec) undef
-    comp options //gs1-cc exec /compsym exch def
+    comp options << (lintype) (upce) (dontlint) true >> [/specresolved] //gs1-cc //callencoder exec /compsym exch def
     /ccpixs compsym /pixs get def
     /ccrowheights compsym /rowheights get def
     /ccpixx compsym /pixx get def

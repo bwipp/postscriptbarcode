@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER upca--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache render renlinear ean5 ean2--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder setanycolor fifocache render renlinear ean5 ean2--
 % --DESC: UPC-A
 % --EXAM: 012345000058
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-12 dict
+13 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /ean2 dup /uk.co.terryburton.bwipp findresource put
@@ -305,10 +306,8 @@ begin
             /text1font addontextfont (unset) ne {addontextfont} {text1font} ifelse
         >> def
 
-        /uk.co.terryburton.bwipp._dontdraw true def
-        /uk.co.terryburton.bwipp._nested true def
-        addon length 2 eq {addon addopts //ean2 exec} if
-        addon length 5 eq {addon addopts //ean5 exec} if
+        addon length 2 eq {addon addopts << >> [/specresolved] //ean2 //callencoder exec} if
+        addon length 5 eq {addon addopts << >> [/specresolved] //ean5 //callencoder exec} if
         /addcode exch def
         /sbs [sbs aload pop addongap addcode (sbs) get aload pop] def
         /bhs [bhs aload pop addcode (bhs) get aload pop] def

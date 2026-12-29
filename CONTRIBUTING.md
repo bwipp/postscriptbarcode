@@ -474,42 +474,59 @@ To avoid leaving entries on the dict stack when an error is raised, each
 resource's `stopped` context catches the `stop` from `raiseerror`, and then
 runs `{end stop}` to close the dictionary and re-propagate.
 
-An example is "wrapper encoders" that delegate to another encoder with
-modified options:
+An example is "wrapper encoders" that delegate to another encoder:
 
 ```postscript
 % Good: /args is only pushed after inner encoder succeeds
-barcode options //innerencoder exec /args exch def
+barcode options << >> [] //innerencoder //callencoder exec /args exch def
 ```
 
-Before delegating, the wrapper defines markers in its own dictionary, which
-the inner encoder finds with `where` and which vanish with the wrapper's `end`:
+### Calling an Inner Encoder
+
+A wrapper encoder calls an inner encoder only through `callencoder`, which
+gives the inner encoder a copy of the options and returns its structure with
+the wrapper's own options as `opt`, which the renderer reads:
 
 ```postscript
-/uk.co.terryburton.bwipp._dontdraw true def  % Return the structure; do not render
-/uk.co.terryburton.bwipp._nested true def    % Skip outermost-only work
-barcode options //innerencoder exec /args exch def
+data options changes flags //innerencoder //callencoder exec /args exch def
 ```
 
-`_dontdraw` means only "return the structure", so a host may set it to encode
-once and render the structure itself. `_nested` suppresses the work that
-belongs to the outermost encoder: reading global spec defaults and validating
-the combination of spec options. Only a wrapper that does that work itself
-sets `_nested`; a wrapper that passes the options through sets only
-`_dontdraw`, leaving the work to the inner encoder. A host must not set
-`_nested`.
+`changes` is a dictionary of options to set for the inner encoder, or to
+remove with `null`, such as `(format) (rectangle)` for a variant or
+`(parsefnc) true` for data that the wrapper has written with `^FNC1`. A
+render option that the wrapper's own structure needs, such as text placement,
+is put in `options` itself, so that it reaches `opt`.
 
-The structure that a wrapper returns carries the wrapper's own options as
-`opt`, which the renderer reads. A wrapper that returns the structure of its
-inner encoder sets it after its last call:
+`flags` states what the wrapper has done, which the inner encoder must not do
+again:
 
-```postscript
-barcode options //innerencoder exec /args exch def
-args (opt) options put
-```
+- `/inputprocessed`: the data passed is not the user's data, or a part split
+  from it, since the wrapper decoded or built it, so the user's input options
+  (`parse`, `parsefnc`) are removed. A wrapper that only checks or lints the
+  user's data, even with `parse` honoured, and passes it on unchanged gives no
+  flag, leaving the inner encoder to decode the data as the user gave it.
+- `/passspec`: the wrapper resolved the spec, possibly from an AST that only
+  it knows (see "Wrapper framework" below), and the inner encoder draws the
+  whole symbol to it. The inner encoder is given each resolved spec value
+  that the wrapper defines in its current dictionary, in place of the user's;
+  a spec option that the wrapper does not define, such as `hdim` in most
+  linear wrappers, reaches it as the user gave it. It takes no spec mode from
+  `global_ctx` and does not check the spec options against one another, for
+  orphans or against `width` and `height`.
+- `/specresolved`: the wrapper resolved the spec and sizes the symbol itself,
+  and the inner encoder draws a part of it, such as an add-on (ean13), a row
+  (codablocka), the host symbol (aztecmesas, d3aqr) or a composite's 2D
+  component: it is given none of the user's spec options and takes no spec
+  mode from `global_ctx`.
+
+`callencoder` sets the markers that the inner encoder finds with `where`,
+`_dontdraw` (return the structure; do not render) and, for either spec flag,
+`_specresolved`, in a dictionary of its own that it closes when the inner
+encoder returns or raises an error. A host program may set `_dontdraw` to
+encode once and render the structure itself; it must not set `_specresolved`.
 
 A wrapper that builds a structure of its own puts `/opt options` in it.
-`tests/test_wrappers` checks both.
+`tests/test_wrappers` holds every wrapper to these rules.
 
 
 ### Implementation Limit Guards
@@ -812,8 +829,8 @@ naturally pixel-locked.
 All three modes (`strictspec`, `propspec`, `loosespec`) can be set per-symbol
 via options or globally via `global_ctx`. Each encoder reads global
 defaults via the `global_encoder_defaults` dispatch helper, guarded by
-`_nested` so that sub-encoders called by wrappers do not re-read
-global defaults. Typical global configurations:
+`_specresolved` so that an inner encoder given a resolved spec by its wrapper
+does not re-read global defaults. Typical global configurations:
 
 ```postscript
 /uk.co.terryburton.bwipp.global_ctx << /loosespec true >> def                          % General purpose (vector, EPS)
@@ -838,8 +855,8 @@ is not found, `default` silently passes; non-default profiles error.
 **Helpers in render (dispatch table):**
 
 - `global_encoder_defaults` — reads `loosespec`, `strictspec`, `propspec` from
-  `global_ctx` when local values are false; guarded by `_nested` to
-  prevent sub-encoders from re-reading. `loosespec` implies `strictspec`.
+  `global_ctx` when local values are false; guarded by `_specresolved` to
+  prevent inner encoders from re-reading. `loosespec` implies `strictspec`.
 - `global_renderer_defaults` — reads `default_barcolor`,
   `default_backgroundcolor`, `default_bordercolor`, `default_inkspread`,
   `default_griddpi`, `default_gridfit` from `global_ctx`
@@ -928,7 +945,7 @@ is not found, `default` silently passes; non-default profiles error.
    intermediate dict
 
 **Linear encoders** add `propspec`, `hdim`, `hnom` and call `resolve_height`.
-**Matrix encoders** omit these; `modunit` is typically 2 (1 for stacked-linear
+**Matrix encoders** declare `propspec` but omit `hdim` and `hnom`; `modunit` is typically 2 (1 for stacked-linear
 types such as pdf417, micropdf417, codablockf, code16k, code49).
 
 **Renderer scaling:** Each renderer applies `xdim 72 mul 25.4 div modunit div
@@ -956,35 +973,24 @@ that have their own AST entry must:
 1. Declare spec options (including `propspec`, `hnom`, `ast`)
 2. Call `apply_ast` under their own encoder name
 3. Call `resolve_strictspec`
-4. `options (ast) undef` and `options (mag) undef` — consumed, do not
-   leak to inner encoder
-5. Put all resolved spec values into `options` for the inner encoder
-   (`hnom` multiplied by `mag`, since `mag` is not passed on and the height
-   scales with it)
-6. For wrappers with a non-1.0 height default: fall back only when the
-   sentinel survives and propspec won't derive:
+4. For wrappers with a non-1.0 height default: fall back only when the
+   sentinel survives and propspec won't derive, and pass the height in
+   `changes`:
    ```postscript
    height -1.0 eq { propspec hnom -1 ne and not { /height <default> def } if } if
    ```
-
-Such wrappers also set `_nested` before calling the inner encoder.
+5. Call the inner encoder with `/passspec`, or with `/specresolved` where it
+   draws only a part of the symbol
 
 Simple wrappers without their own AST (code32, hibccode128, etc.) need no
-spec handling — options flow through transparently, and since they do not set
-`_nested` the inner encoder reads the global spec defaults and validates the
-spec options. Their `height` should default to -1.0 (sentinel) so
-propspec/strictspec can derive via the inner encoder.
+spec handling and give neither spec flag: the user's spec options reach the
+inner encoder, which reads the global spec defaults, applies its own AST and
+validates the spec options. Their `height` should default to -1.0 (sentinel)
+so propspec/strictspec can derive via the inner encoder.
 
-**Composite wrappers** call both a linear encoder and gs1-cc. Spec options
-must reach the linear encoder but NOT gs1-cc (the 2D component has
-independent scaling). Strip `strictspec`/`propspec` from options after the
-linear encoder call and before the gs1-cc call:
-```postscript
-options (strictspec) undef
-options (propspec) undef
-```
-For `gs1-128composite`, which uses a `<< options {} forall >>` clone, strip
-from the clone passed to gs1-cc.
+**Composite wrappers** call both a linear encoder and gs1-cc: the linear
+encoder with `/passspec`, and gs1-cc, whose component the composite places
+at the linear encoder's module size, with `/specresolved`.
 
 
 ## Performance
@@ -1466,7 +1472,7 @@ source for attempted optimizations.
 - `tests/ps_tests/*.ps.test`     - Individual resource tests (run from either `build/resource/Resource` or `build/packaged_resource/Resource`); require that test_utils.ps utility is loaded
 - `tests/ps_tests/test.ps`       - PostScript test entrypoint: Loads utility functions then runs all resource tests
 - `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
-- `tests/test_wrappers`          - Holds each wrapper encoder to returning its own options as the structure's `opt`
+- `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder"
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 

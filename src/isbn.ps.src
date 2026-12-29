@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER isbn--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache render renlinear ean5 ean2 ean13--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder setanycolor fifocache render renlinear ean5 ean2 ean13--
 % --DESC: ISBN
 % --EXAM: 978-1-56581-231-4 90000
 % --EXOP: includetext guardwhitespace
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+9 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /ean13 dup /uk.co.terryburton.bwipp findresource put
@@ -318,20 +319,8 @@ begin
     /resolve_strictspec //render exec
 
     %
-    % Get the result of encoding with ean13
+    % Place the ISBN text above the symbol
     %
-    options (addongap) addongap put
-    options (ast) undef
-    options (mag) undef
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
     includetext {
         options (text2) text2 (unset) eq { isbntxt } { text2 } ifelse put
         text2font (unset) ne { options (text2font) text2font put } if
@@ -345,12 +334,12 @@ begin
         options (text2yoffset) text2yoffset null eq { 3 } { text2yoffset } ifelse put
     } if
 
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    barcode options //ean13 exec /args exch def
+    %
+    % Get the result of encoding with ean13
+    %
+    barcode options << >> [/inputprocessed /passspec] //ean13 //callencoder exec /args exch def
     /checkdigit short { 1 string dup 0 checksum put } { null } ifelse /report //render exec  % In place of the EAN-13 digit
 
-    args (opt) options put
     args
 
     (encode) //isbn.after exec

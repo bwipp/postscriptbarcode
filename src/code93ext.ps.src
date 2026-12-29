@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER code93ext--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renlinear code93--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache render renlinear code93--
 % --DESC: Code 93 Extended
 % --EXAM: Code93 Ext!
 % --EXOP: includetext includecheck
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code93 dup /uk.co.terryburton.bwipp findresource put
@@ -110,8 +111,6 @@ begin
     barcode fncvals //parseinput exec /barcode exch def
     /barlen barcode length def
 
-    options (parse) undef
-
     /newcode barlen 6 mul string def
     /newtext barlen 6 mul string def
     /j 0 def /k 0 def
@@ -135,10 +134,7 @@ begin
     %
     % Get the result of encoding with code93
     %
-    options (parsefnc) true put
-
-    /uk.co.terryburton.bwipp._dontdraw true def
-    newcode options //code93 exec /args exch def
+    newcode options << (parsefnc) true >> [/inputprocessed] //code93 //callencoder exec /args exch def
 
     %
     % Replace txt text string with original characters
@@ -148,7 +144,6 @@ begin
         txt 0 get 0 newtext put
         args (txt) txt put
     } if
-    args (opt) options put
     args
 
     (encode) //code93ext.after exec

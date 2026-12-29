@@ -31,10 +31,8 @@
 % CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 % IN THE SOFTWARE.
 
-
-
 % --BEGIN ENCODER upus10--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache render renlinear code128--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache render renlinear code128--
 % --DESC: UPU S10
 % --EXAM: EE471108151FR
 % --EXOP: includetext
@@ -43,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /code128 dup /uk.co.terryburton.bwipp findresource put
@@ -154,28 +153,12 @@ begin
     %
     % Get the result of encoding with code128
     %
-    options (height) height put
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (ast) undef
-    options (mag) undef
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
-
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    barcode options //code128 exec /args exch def
+    barcode options << (height) height >> [/inputprocessed /passspec] //code128 //callencoder exec /args exch def
 
     short { /checkdigit 1 string dup 0 checksum 48 add put /report //render exec } if  % Added to a short input
 
     args (txt) [ [text text1xoffset text1yoffset text1font text1size] ] put
     args (text1xalign) (center) put
-    args (opt) options put
     args
 
     (encode) //upus10.after exec

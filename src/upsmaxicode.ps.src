@@ -31,10 +31,8 @@
 % CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 % IN THE SOFTWARE.
 
-
-
 % --BEGIN ENCODER upsmaxicode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary render renmaximatrix maxicode--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmaximatrix maxicode--
 % --DESC: UPS MaxiCode
 % --EXAM: [)>^03001^02996123450001^029840^029001^0291Z12345678^029UPSN^029A1B2C3^029042^0298901234^0291/2^0295^029Y^02912 EXAMPLE ST^029SPRINGTON^029CA^030^004
 % --EXOP: parse inkspread=0
@@ -43,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmaximatrix dup /uk.co.terryburton.bwipp findresource put
 dup /maxicode dup /uk.co.terryburton.bwipp findresource put
@@ -94,8 +93,6 @@ begin
         /bwipp.upsmaxicodeInputTooLong (The input data is too long) //raiseerror exec
     } if
     barcode fncvals //parseinput exec /barcode exch def
-    options (parse) undef
-    options (parsefnc) undef
 
     /allin {  % string chars -> bool
         /ac exch def
@@ -188,11 +185,8 @@ begin
     %
     % Get the result of encoding with maxicode
     %
-    options (mode) mode put
-    /uk.co.terryburton.bwipp._dontdraw true def
-    barcode options //maxicode exec /args exch def
+    barcode options << (mode) mode >> [/inputprocessed] //maxicode //callencoder exec /args exch def
 
-    args (opt) options put
     args
 
     (encode) //upsmaxicode.after exec

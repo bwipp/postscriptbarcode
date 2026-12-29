@@ -31,10 +31,8 @@
 % CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 % IN THE SOFTWARE.
 
-
-
 % --BEGIN ENCODER ppncode--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput setanycolor fifocache rsecbinary render renmatrix datamatrix--
 % --DESC: IFA PPN-Code
 % --EXAM: 9N112048163909^0291TBATCH42^029D281200^029SA1B2C3D4E5
 % --EXOP: parse
@@ -43,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
@@ -247,22 +246,9 @@ begin
     msg j barcode putinterval
     msg j barcode length add //ppncode.trailer putinterval
 
-    options (parse) undef
-    options (parsefnc) undef
-    options (ast) undef
-    options (mag) undef
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    msg options //datamatrix exec /args exch def
+    msg options << >> [/inputprocessed /passspec] //datamatrix //callencoder exec /args exch def
     [(borderleft) (borderright) (bordertop) (borderbottom)] { args exch 3.0 put } forall  % Three modules
 
-    args (opt) options put
     args
 
     (encode) //ppncode.after exec

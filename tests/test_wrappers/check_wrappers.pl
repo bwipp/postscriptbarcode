@@ -5,17 +5,45 @@
 #
 # Copyright (c) 2026 Terry Burton
 #
-# Hold each wrapper encoder to the one way that options pass through it. A
-# wrapper encoder calls an inner encoder and returns a structure whose opt is
-# the wrapper's own options, which the renderer reads:
-#   - one that returns the structure of its inner encoder sets
-#     "args (opt) options put" after its last call to an inner encoder
-#   - one that builds a structure of its own puts "/opt options" in it
+# Hold each wrapper encoder to the one way of calling an inner encoder,
+# callencoder, and to the flags that state what the wrapper has done:
+#   - an encoder calls another only through callencoder, written as
+#     "data options << changes >> [flags] inner //callencoder exec", and sets
+#     neither the markers nor the opt that callencoder sets
+#   - /inputprocessed is given exactly when the data passed is not the user's
+#     data or a part split from it
+#   - /passspec or /specresolved, not both, is given exactly when the wrapper
+#     resolves the spec itself, and /passspec where the wrapper returns the
+#     structure of the inner encoder, which draws the whole symbol
+#   - a wrapper that builds a structure of its own puts "/opt options" in it
 
 use strict;
 use warnings;
 use lib 'build';
 use BWIPP qw(parse_source);
+
+my %flagnames = map { $_ => 1 } qw(inputprocessed specresolved passspec);
+
+# Remove comments, leaving strings, which may hold a %
+sub uncomment {
+    my ($src) = @_;
+    my $out = '';
+    my $depth = 0;
+    my $comment = 0;
+    for (my $i = 0; $i < length $src; $i++) {
+        my $c = substr($src, $i, 1);
+        if ($comment) {
+            if ($c eq "\n") { $comment = 0; $out .= $c; }
+            next;
+        }
+        if ($depth && $c eq '\\') { $out .= substr($src, $i++, 2); next; }
+        if ($c eq '(') { $depth++; }
+        elsif ($c eq ')' && $depth) { $depth--; }
+        elsif ($c eq '%' && !$depth) { $comment = 1; next; }
+        $out .= $c;
+    }
+    return $out;
+}
 
 my %src;
 for my $file (sort glob 'src/*.ps.src') {
@@ -23,25 +51,70 @@ for my $file (sort glob 'src/*.ps.src') {
     my $src = join('', <$fh>);
     close($fh);
     my $res = parse_source($src);
-    $src{$res->{name}} = $res if $res->{type} eq 'ENCODER';
+    $src{$res->{name}} = uncomment($res->{body}) if $res->{type} eq 'ENCODER';
 }
 my $encoders = join '|', map { quotemeta } keys %src;
 
+# Whether the code after the data's definition builds the named variable anew
+sub rebuilds {
+    my ($code, $var) = @_;
+    return $code =~ m{/$var\b}                                          # Defined again
+        || $code =~ m{(?<![\w/])$var\s+(?!(?:length|get|getinterval)\b)\S+\s+\S+\s+put(?:interval)?\b}  # Written into
+        || $code =~ m{(?<![\w/])$var\s+copy\b};                         # Copied into
+}
+
 my @problems;
 for my $name (sort keys %src) {
-    my $body = $src{$name}{body};
-    my @calls;
-    while ($body =~ m{//($encoders) exec(\s+/args exch def)?}g) {
-        next if $1 eq $name;
-        push @calls, { pos => pos($body), returns => defined $2 };
+    my $body = $src{$name};
+
+    while ($body =~ m{//($encoders)\s+exec\b|/($encoders)\s+/uk\.co\.terryburton\.bwipp\s+findresource}g) {
+        my $enc = $1 // $2;
+        push @problems, "$name: calls $enc other than through callencoder" unless $enc eq $name;
     }
-    next unless @calls;
-    next if $body =~ m{/opt options\b};  # Builds a structure of its own
-    my @returning = grep { $_->{returns} } @calls;
-    if (!@returning) {
-        push @problems, "$name: builds its own structure but does not put its options in it as opt";
-    } elsif (substr($body, $returning[-1]{pos}) !~ /\n\s*args \(opt\) options put\n/) {
-        push @problems, "$name: returns the structure of its inner encoder but does not set its opt to its own options after the last call";
+    (my $reads = $body) =~ s{/uk\.co\.terryburton\.bwipp\._dontdraw dup where \{exch get\} \{pop false\} ifelse}{}g;
+    push @problems, "$name: uses a marker that callencoder sets"
+        if $reads =~ m{_(?:dontdraw|specresolved|nested)\b};
+    push @problems, "$name: sets opt on the structure of its inner encoder, which callencoder sets"
+        if $body =~ m{args\s+(?:\(opt\)|/opt)\s};
+    push @problems, "$name: builds its own structure but does not put its options in it as opt"
+        if $body !~ m{\n\s*args\s*\n} && $body !~ m{/opt\s+options\b};
+
+    my $written = () = $body =~ m{//callencoder\s+exec}g;
+    next unless $written;
+    my @calls;
+    while ($body =~ m{(?:^|[\s\{])([^\s\{\}]+)\s+(?:<<\s*>>|[^\s\{\}<>]+)\s+<<((?:(?!<<|>>).)*)>>\s*\[([^\]]*)\]\s+(?:(?!//callencoder)\S+\s+){1,4}//callencoder\s+exec(\s+/args\s+exch\s+def)?}gs) {
+        push @calls, { data => $1, flags => $3, args => defined $4 };
+    }
+    if (@calls != $written) {
+        push @problems, "$name: calls callencoder other than as data options << changes >> [flags] inner //callencoder exec";
+        next;
+    }
+
+    my $split = qr{barcode \(.\) search \{\s*/(\w+) exch def\s*pop\s*/(\w+) exch def};
+    (my $after = $body) =~ s{^.*?/barcode exch def}{}s;
+    my %part;
+    while ($after =~ m{$split}g) {
+        $part{$_} = 1 for grep { $_ ne 'barcode' } ($1, $2);
+    }
+    $after =~ s{$split}{}g;
+    $after =~ s{\[/barcode[^\]]*\]\s*\{null def\}\s*forall}{}g;
+    my $resolves = $body =~ m{/resolve_strictspec\s+//render\s+exec};
+
+    for my $call (@calls) {
+        my $data = $call->{data};
+        my @flags = split ' ', $call->{flags};
+        my @bad = grep { !m{^/(\w+)$} || !$flagnames{$1} } @flags;
+        push @problems, "$name: gives callencoder flags it does not know: @bad" if @bad;
+        my %flag = map { (m{^/(\w+)$} ? $1 : $_) => 1 } @flags;
+        my $users = $part{$data} || ($data eq 'barcode' && !rebuilds($after, $data));
+        push @problems, "$name: passes the user's data ($data) with /inputprocessed" if $users && $flag{inputprocessed};
+        push @problems, "$name: passes data that it built ($data) without /inputprocessed" if !$users && !$flag{inputprocessed};
+        my $spec = $flag{passspec} || $flag{specresolved};
+        push @problems, "$name: gives both /passspec and /specresolved" if $flag{passspec} && $flag{specresolved};
+        push @problems, "$name: resolves the spec but gives neither /passspec nor /specresolved" if $resolves && !$spec;
+        push @problems, "$name: gives a spec flag but does not resolve the spec" if !$resolves && $spec;
+        push @problems, "$name: returns the structure of an inner encoder given /specresolved, not /passspec"
+            if $flag{specresolved} && $call->{args} && $body =~ m{\n\s*args\s*\n};
     }
 }
 

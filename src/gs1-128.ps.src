@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER gs1-128--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput gs1process setanycolor fifocache render renlinear code128--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput gs1process setanycolor fifocache render renlinear code128--
 % --DESC: GS1-128
 % --EXAM: (01)09521234543213(3103)000123
 % --EXOP: includetext
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-11 dict
+12 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /gs1process dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
@@ -157,28 +158,10 @@ begin
     %
     % Get the result of encoding with code128
     %
-    options (parse) undef
-    options (height) height put
-    options (parsefnc) true put
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (ast) undef
-    options (mag) undef
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
-
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    barcode options //code128 exec /args exch def
+    barcode options << (height) height (parsefnc) true >> [/inputprocessed /passspec] //code128 //callencoder exec /args exch def
 
     args (txt) [ [text text1xoffset text1yoffset text1font text1size] ] put
     args (text1xalign) (center) put
-    args (opt) options put
     args
 
     (encode) //gs1-128.after exec

@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN ENCODER gs1-128composite--
-% --REQUIRES preamble raiseerror setuphooks processoptions parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix code128 gs1-128 micropdf417 pdf417 gs1-cc--
+% --REQUIRES preamble raiseerror setuphooks processoptions callencoder parseinput gs1process setanycolor fifocache rsecprime render renlinear renmatrix code128 gs1-128 micropdf417 pdf417 gs1-cc--
 % --DESC: GS1-128 Composite
 % --EXAM: (00)095287654321012346|(02)09521234543213(37)24(10)1234567ABCDEFG
 % --EXOP: ccversion=c
@@ -41,9 +41,10 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-12 dict
+13 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
+dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-128 dup /uk.co.terryburton.bwipp findresource put
 dup /gs1-cc dup /uk.co.terryburton.bwipp findresource put
@@ -103,20 +104,8 @@ begin
     %
     /gs1-128composite ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
-    options (ast) undef
-    options (mag) undef
-    options (propspec) propspec put
-    options (strictspec) strictspec put
-    options (loosespec) loosespec put
-    options (xdim) xdim put
-    options (xnom) xnom put
-    options (xmin) xmin put
-    options (xmax) xmax put
-    options (hnom) hnom dup -1 ne { mag mul } if put  % Magnified, since mag is not passed on
-    options (modunit) modunit put
 
     options (inkspreadv) 0.0 put
-    options (dontlint) true put
 
     %
     % Lint the combined AI element strings
@@ -129,32 +118,24 @@ begin
     %
     % Dummy linear metrics with CC-A to get width
     %
-    options (linkagea) true put
-    /uk.co.terryburton.bwipp._dontdraw true def
-    /uk.co.terryburton.bwipp._nested true def
-    linear options //gs1-128 exec
+    linear options << (linkagea) true (dontlint) true >> [/passspec] //gs1-128 //callencoder exec
     (sbs) get 0 exch {add} forall /linwidth exch def
 
     %
     % Generate metrics for the 2D part
     %
-    options (lintype) (gs1-128) put
-    options (linwidth) linwidth put
-    comp << options {} forall >> dup (strictspec) undef dup (propspec) undef dup (loosespec) undef //gs1-cc exec /compsym exch def
+    comp options << (lintype) (gs1-128) (linwidth) linwidth (dontlint) true >> [/specresolved] //gs1-cc //callencoder exec /compsym exch def
     compsym (pixx) get 99 eq {(a)} {(c)} ifelse /linktype exch def
     compsym (borderbottom) 0 put
 
     %
     % Generate metrics for the linear part
     %
-    linktype (a) eq {
-        options (linkagea) true put
-        options (linkagec) false put
-    } {
-        options (linkagea) false put
-        options (linkagec) true put
-    } ifelse
-    linear options //gs1-128 exec
+    linear options <<
+        (linkagea) linktype (a) eq
+        (linkagec) linktype (c) eq
+        (dontlint) true
+    >> [/passspec] //gs1-128 //callencoder exec
     dup (sbs) get /linsbs exch def
     dup (bhs) get 0 get 72 mul /linheight exch def
     /linsym exch def
@@ -245,7 +226,6 @@ begin
 
     % Height is already applied to the linear bars via bhs; don't let renmatrix rescale
     options /height undef
-
 
     %
     % Centre the text of the linear component, since the renderer centres aligned text across

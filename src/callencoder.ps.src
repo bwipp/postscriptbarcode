@@ -1,0 +1,144 @@
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% vim: set sw=4 sts=4 et:
+%
+% Copyright (c) 2004-2026 Terry Burton
+%
+% $Id$
+%
+% Permission is hereby granted, free of charge, to any
+% person obtaining a copy of this software and associated
+% documentation files (the "Software"), to deal in the
+% Software without restriction, including without
+% limitation the rights to use, copy, modify, merge,
+% publish, distribute, sublicense, and/or sell copies of
+% the Software, and to permit persons to whom the Software
+% is furnished to do so, subject to the following
+% conditions:
+%
+% The above copyright notice and this permission notice
+% shall be included in all copies or substantial portions
+% of the Software.
+%
+% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+% KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+% THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+% PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+% THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+% DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+% CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+% CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+% IN THE SOFTWARE.
+
+
+% --BEGIN RESOURCE callencoder--
+% --REQUIRES preamble raiseerror--
+currentglobal
+true setglobal
+/setpacking where {pop currentpacking true setpacking} if
+6 dict
+dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
+begin
+
+%
+%  Call an inner encoder for a wrapper encoder
+%
+%  data options changes flags //inner //callencoder exec => args
+%
+%  The inner encoder gets the data and a copy of options. The flags state what
+%  the wrapper has done, which the inner encoder must not do again:
+%
+%  /inputprocessed  The data passed is not the user's data, or a part split
+%                   from it, since the wrapper decoded or built it, so the
+%                   user's input options are removed. A wrapper that only
+%                   checks the user's data, even with parse honoured, and
+%                   passes it on unchanged gives no flag. Options for reading
+%                   what the wrapper wrote, such as parsefnc for ^FNC1, go in
+%                   changes.
+%  /passspec        The wrapper resolved the spec, which can come from an
+%                   application standard that only it knows, and the inner
+%                   encoder draws the whole symbol to it. The inner encoder is
+%                   given each of the spec modes, xdim, xnom, xmin, xmax, hdim,
+%                   modunit and hnom, magnified, that the wrapper defines in
+%                   the current dictionary, which must be its own, in place of
+%                   the user's, and not ast and mag, which the wrapper has
+%                   applied. It takes no spec mode from the global context,
+%                   and does not check the spec options against one another,
+%                   for orphans or against width and height.
+%  /specresolved    The wrapper resolved the spec and sizes the symbol itself,
+%                   and the inner encoder draws a part of it, such as an
+%                   add-on or a row, so it is given none of the user's spec
+%                   options and takes no spec mode from the global context.
+%
+%  Each entry of changes then sets an option for the inner encoder, or removes
+%  it if null. The structure returned carries options as its opt.
+%
+/callencoder.input [ /parse /parsefnc ] readonly def
+/callencoder.flags << /inputprocessed true /specresolved true /passspec true >> readonly def
+/callencoder.spec [ /strictspec /loosespec /propspec /xdim /xnom /xmin /xmax /hdim /modunit ] readonly def
+/callencoder.nospec [ /ast /mag /hnom //callencoder.spec aload pop ] readonly def
+
+/callencoder {
+
+    currentdict  % The wrapper's
+    12 dict begin
+    {
+
+    /wrapper exch def
+    /inner exch def
+    /flags exch def
+    /changes exch def
+    /options exch def
+    /data exch def
+
+    /inputprocessed false def
+    /specresolved false def
+    /passspec false def
+    flags {
+        //callencoder.flags 1 index known not {
+            pop /bwipp.callencoderUnknownFlag (The flag is not one of inputprocessed, specresolved or passspec) //raiseerror exec
+        } if
+        true def
+    } forall
+    specresolved passspec and {
+        /bwipp.callencoderSpecFlags (Give one of specresolved and passspec) //raiseerror exec
+    } if
+
+    /inneropts options dup length changes length add //callencoder.spec length 1 add add dict copy def
+    inputprocessed {
+        //callencoder.input { inneropts exch undef } forall
+    } if
+    specresolved {
+        //callencoder.nospec { inneropts exch undef } forall
+    } if
+    passspec {
+        inneropts /ast undef
+        inneropts /mag undef
+        //callencoder.spec {
+            wrapper 1 index known { inneropts exch wrapper 1 index get put } { pop } ifelse
+        } forall
+        wrapper /hnom known {  % resolve_strictspec magnifies hdim but not hnom
+            inneropts /hnom wrapper /hnom get dup -1 ne { wrapper /mag get mul } if put
+        } if
+    } if
+    changes {
+        dup null eq { pop inneropts exch undef } { inneropts 3 1 roll put } ifelse
+    } forall
+
+    /uk.co.terryburton.bwipp._dontdraw true def
+    specresolved passspec or { /uk.co.terryburton.bwipp._specresolved true def } if
+    data inneropts inner
+    dup /opt options put
+
+    } stopped {end stop} if
+    end
+
+}
+[/barcode] {null def} forall
+bind def
+/callencoder dup load executeonly /uk.co.terryburton.bwipp defineresource pop
+end
+/setpacking where {pop setpacking} if
+setglobal
+% --END RESOURCE callencoder--
