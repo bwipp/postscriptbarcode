@@ -1,0 +1,185 @@
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% vim: set sw=4 sts=4 et:
+%
+% Copyright (c) 2004-2026 Terry Burton
+%
+% $Id$
+%
+% Permission is hereby granted, free of charge, to any
+% person obtaining a copy of this software and associated
+% documentation files (the "Software"), to deal in the
+% Software without restriction, including without
+% limitation the rights to use, copy, modify, merge,
+% publish, distribute, sublicense, and/or sell copies of
+% the Software, and to permit persons to whom the Software
+% is furnished to do so, subject to the following
+% conditions:
+%
+% The above copyright notice and this permission notice
+% shall be included in all copies or substantial portions
+% of the Software.
+%
+% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+% KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+% THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+% PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+% THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+% DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+% CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+% CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+% IN THE SOFTWARE.
+
+% --BEGIN RESOURCE fromutf8--
+% --REQUIRES preamble raiseerror--
+currentglobal
+true setglobal
+/setpacking where {pop currentpacking true setpacking} if
+10 dict
+dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
+begin
+
+%
+% The character sets that text in UTF-8 converts to, by ECI: each with its
+% name and a procedure, codepoint sequence => bytes | null, giving the bytes
+% of a character, or null for a character that the set does not hold.
+% ASCII, which each of them holds as it is, does not reach them, and the C1
+% controls, U+0080 to U+009F, are not text in a set of one byte per
+% character. /ascii is data with no default interpretation.
+%
+/fromutf8.targets <<
+    /ascii [ (ASCII) { pop pop null } bind ]
+    3  [ (ISO/IEC 8859-1) { pop dup 16#A0 ge 1 index 255 le and { 1 string dup 0 4 -1 roll put } { pop null } ifelse } bind ]
+    26 [ (UTF-8)          { exch pop } bind ]
+>> readonly def
+
+%
+% The character sets without a conversion that hold ASCII as it is, each with
+% the ASCII characters that it does not hold. Text in any other set, ASCII
+% included, has no conversion.
+%
+/fromutf8.asciikept <<
+    [ 0 1 2 4 5 6 7 8 9 10 11 12 13 15 16 17 18 21 22 23 24 27 28 29 30 31 32 ] { () } forall
+    20  (\\~)            % Shift JIS, after JIS X 0201 Roman
+    170 (#$@[\\]^`{|}~)  % ISO/IEC 646 invariant
+>> readonly def
+
+%
+% Convert text in UTF-8 to the bytes of the same characters in the character
+% set of an ECI
+%
+/fromutf8 {  % string eci => string
+
+    17 dict begin
+    {
+
+    /eci exch def
+    /s exch def
+
+    /tohex {  % int width => string, zero-padded
+        /hw exch def 16 8 string cvrs /hx exch def
+        hx length hw lt {
+            hw string 0 1 hw 1 sub { 1 index exch 48 put } for
+            dup hw hx length sub hx putinterval
+        } { hx } ifelse
+    } def
+
+    /invalid {
+        /bwipp.fromutf8Invalid
+        [ (Text is not valid UTF-8, at the sequence that begins with byte ) b 2 tohex ]
+        dup 0 exch {length add} forall string
+        exch 0 exch { dup length 2 index add 3 index 4 2 roll putinterval } forall pop
+        //raiseerror exec
+    } def
+
+    /unrepresentable {
+        /bwipp.fromutf8Unrepresentable [
+            (U+) cp 4 tohex
+            cp 16#FEFF eq { (, a byte-order mark,) } if
+            tgt null eq {
+                ( cannot be converted to ECI ) eci 1000000 add 7 string cvs 1 6 getinterval
+            } {
+                ( is not in ) tgt 0 get
+            } ifelse
+        ]
+        dup 0 exch {length add} forall string
+        exch 0 exch { dup length 2 index add 3 index 4 2 roll putinterval } forall pop
+        //raiseerror exec
+    } def
+
+    /tgt //fromutf8.targets eci known { //fromutf8.targets eci get } { null } ifelse def
+    % The ASCII characters that the target does not hold, or null for all of them
+    /notkept tgt null ne {
+        ()
+    } {
+        //fromutf8.asciikept eci known { //fromutf8.asciikept eci get } { null } ifelse
+    } ifelse def
+
+    true s { 128 ge { pop false exit } if } forall notkept () eq and
+    {
+        s
+    } {
+
+        /out s length string def
+        /i 0 def
+        /j 0 def
+        {  % loop
+            i s length ge { exit } if
+            s i get dup 128 lt {
+                notkept null eq { true } { false notkept { 2 index eq { pop true exit } if } forall } ifelse {
+                    /cp exch def unrepresentable
+                } if
+                out exch j exch put
+                /j j 1 add def
+                /i i 1 add def
+            } {
+                /b exch def
+                % The number of continuation bytes, and the range of the first, after RFC 3629
+                b 16#C2 lt b 16#F4 gt or {
+                    /n -1 def
+                } {
+                    b 16#E0 lt {
+                        /n 1 def /lo 16#80 def /hi 16#BF def
+                    } {
+                        b 16#F0 lt {
+                            /n 2 def
+                            /lo b 16#E0 eq { 16#A0 } { 16#80 } ifelse def
+                            /hi b 16#ED eq { 16#9F } { 16#BF } ifelse def
+                        } {
+                            /n 3 def
+                            /lo b 16#F0 eq { 16#90 } { 16#80 } ifelse def
+                            /hi b 16#F4 eq { 16#8F } { 16#BF } ifelse def
+                        } ifelse
+                    } ifelse
+                } ifelse
+                n 0 lt i n add s length ge or { invalid } if
+                /cp b n 1 eq { 16#C0 } { n 2 eq { 16#E0 } { 16#F0 } ifelse } ifelse sub def
+                1 1 n {
+                    s exch i add get
+                    dup lo lt 1 index hi gt or { pop invalid } if
+                    16#80 sub cp 64 mul add /cp exch def
+                    /lo 16#80 def /hi 16#BF def
+                } for
+                tgt null eq { null } { cp s i n 1 add getinterval tgt 1 get exec } ifelse
+                dup null eq { pop unrepresentable } if
+                out j 2 index putinterval
+                length j add /j exch def
+                /i i n add 1 add def
+            } ifelse
+        } loop
+        out 0 j getinterval
+
+    } ifelse
+
+    } stopped {end stop} if
+    end
+
+}
+[/barcode] {null def} forall
+bind def
+/fromutf8 dup load executeonly /uk.co.terryburton.bwipp defineresource pop
+end
+/setpacking where {pop setpacking} if
+setglobal
+% --END RESOURCE fromutf8--

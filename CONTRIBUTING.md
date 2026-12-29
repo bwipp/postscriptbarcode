@@ -646,6 +646,23 @@ needs to run: it still refuses data that it cannot encode, with an error of
 its own rather than a PostScript error.
 
 
+### Conversion from UTF-8 (`fromutf8.ps.src`)
+
+Converts text given in UTF-8 to the bytes of its characters in the character
+set of an ECI, for the `utf8` option, which `parseinput` applies to each run of
+literal text:
+
+```postscript
+(Gr\303\274\303\237e) 3 //fromutf8 exec  % => (Gr\374\337e)
+```
+
+- `fromutf8.targets` - The character sets with a conversion, by ECI, each with its name and a procedure giving the bytes of a character or null
+- `fromutf8.asciikept` - The character sets without a conversion that hold ASCII as it is, with the ASCII characters that each does not hold
+
+Text that is not valid UTF-8 raises `bwipp.fromutf8Invalid`, and a character
+that the set does not hold, or any text in a set without a conversion beyond
+the ASCII it holds, `bwipp.fromutf8Unrepresentable`, naming the character.
+
 ### Error Handling (`raiseerror.ps.src`)
 
 - Errors are raised by popping stack items added by current resource, pushing a user-friendly info string and error name, then calling `raiseerror`

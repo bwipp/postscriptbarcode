@@ -1,0 +1,69 @@
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% vim: set sw=4 sts=4 et:
+%
+% Copyright (c) 2004-2026 Terry Burton
+%
+
+
+/fromutf8 dup /uk.co.terryburton.bwipp findresource cvx def
+
+/ctx null def
+
+% ASCII is unchanged in every character set, including one without a conversion
+
+{ (ABC) 3 fromutf8 } (ABC) isEqual
+{ (ABC) 20 fromutf8 } (ABC) isEqual
+{ () 3 fromutf8 } () isEqual
+
+% ISO/IEC 8859-1: one byte per character from U+00A0 to U+00FF
+
+{ (Gr\303\274\303\237e) 3 fromutf8 } (Gr\374\337e) isEqual
+{ (\302\240\303\277) 3 fromutf8 } (\240\377) isEqual
+{ (A\302\200B) 3 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+0080 is not in ISO/IEC 8859-1)] isErrorInfo
+{ (A\302\237B) 3 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+009F is not in ISO/IEC 8859-1)] isErrorInfo
+{ (\342\202\254) 3 fromutf8 } /bwipp.fromutf8Unrepresentable isError
+{ (\342\202\254) 3 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+20AC is not in ISO/IEC 8859-1)] isErrorInfo
+{ (\357\273\277A) 3 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+FEFF, a byte-order mark, is not in ISO/IEC 8859-1)] isErrorInfo
+{ (\360\237\230\200) 3 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+1F600 is not in ISO/IEC 8859-1)] isErrorInfo
+
+% UTF-8: validated and kept
+
+{ (\342\202\254\360\237\230\200) 26 fromutf8 } (\342\202\254\360\237\230\200) isEqual
+{ (A\302\205B) 26 fromutf8 } (A\302\205B) isEqual
+
+% A character set without a conversion takes ASCII only
+
+{ (\303\274) 20 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+00FC cannot be converted to ECI 000020)] isErrorInfo
+{ (ABC) 4 fromutf8 } (ABC) isEqual
+{ (ABC) 29 fromutf8 } (ABC) isEqual
+{ (A\\B) 20 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+005C cannot be converted to ECI 000020)] isErrorInfo  % JIS X 0201 Roman
+{ (A~B) 20 fromutf8 } /bwipp.fromutf8Unrepresentable isError
+{ (AB) 170 fromutf8 } (AB) isEqual
+{ (A#B) 170 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+0023 cannot be converted to ECI 000170)] isErrorInfo  % ISO/IEC 646 invariant
+
+% A character set that does not hold ASCII as it is takes no text
+
+{ (ABC) 25 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+0041 cannot be converted to ECI 000025)] isErrorInfo  % UTF-16BE
+{ (ABC) 33 fromutf8 } /bwipp.fromutf8Unrepresentable isError  % UTF-16LE
+{ (ABC) 35 fromutf8 } /bwipp.fromutf8Unrepresentable isError  % UTF-32LE
+{ (ABC) 899 fromutf8 } /bwipp.fromutf8Unrepresentable isError  % Binary
+{ (ABC) 811799 fromutf8 } /bwipp.fromutf8Unrepresentable isError  % Unassigned
+{ () 25 fromutf8 } () isEqual
+
+% Each kind of malformed sequence (RFC 3629)
+
+{ (\200) 26 fromutf8 } /bwipp.fromutf8Invalid isError              % Continuation byte without a lead
+{ (\301\277) 26 fromutf8 } /bwipp.fromutf8Invalid isError          % Overlong two bytes
+{ (\340\237\277) 26 fromutf8 } /bwipp.fromutf8Invalid isError      % Overlong three bytes
+{ (\360\217\277\277) 26 fromutf8 } /bwipp.fromutf8Invalid isError  % Overlong four bytes
+{ (\355\240\200) 26 fromutf8 } /bwipp.fromutf8Invalid isError      % Surrogate
+{ (\364\220\200\200) 26 fromutf8 } /bwipp.fromutf8Invalid isError  % Beyond U+10FFFF
+{ (\365\200\200\200) 26 fromutf8 } /bwipp.fromutf8Invalid isError  % Lead byte beyond F4
+{ (A\303) 26 fromutf8 } /bwipp.fromutf8Invalid isError             % Truncated at the end
+{ (\303A) 26 fromutf8 } [/bwipp.fromutf8Invalid (Text is not valid UTF-8, at the sequence that begins with byte C3)] isErrorInfo
+
+% The boundaries of each sequence length
+
+{ (\355\237\277\356\200\200\364\217\277\277) 26 fromutf8 } (\355\237\277\356\200\200\364\217\277\277) isEqual
