@@ -417,3 +417,27 @@
     grestore
     add 50 sub abs 0.001 lt
 } true isEqual
+
+% Text in UTF-8 is drawn as ISO/IEC 8859-1, with its substitution characters
+/utf8grp {  % utf8 content subspace => content drawn
+    /utf8grp.sub exch def /utf8grp.c exch def
+    50 dict begin /utf8 exch def /includetext false def /txt [] def
+    /textopts [ mkdict dup () utf8grp.c put dup (subspace) utf8grp.sub put 8 { mkdict } repeat ] def
+    100 100 /textgroups render pop textopts 0 get (content) get
+    end
+} def
+{ true (Gr\303\274\303\237e) () utf8grp } (Gr\374\337e) isEqual
+{ false (Gr\303\274\303\237e) () utf8grp } (Gr\303\274\303\237e) isEqual
+{ true (A\302\267B) (\302\267) utf8grp } (A B) isEqual
+{  % The characters that split the text into lines are converted too
+    50 dict begin /utf8 true def /includetext false def /txt [] def
+    /textopts [ mkdict dup () (A\302\267B) put dup (split) (\302\267) put 8 { mkdict } repeat ] def
+    100 100 /textgroups render pop textopts 0 get (split) get
+    end
+} (\267) isEqual
+{  % A character outside ISO/IEC 8859-1 fails the text groups, for the renderer to raise
+    50 dict begin /utf8 true def /includetext false def /txt [] def
+    /textopts [ mkdict dup () (\342\202\254) put 8 { mkdict } repeat ] def
+    [ 100 100 /textgroups render ]
+    end
+} [ /bwipp.fromutf8Unrepresentable (U+20AC is not in ISO/IEC 8859-1) false ] isEqual

@@ -534,7 +534,8 @@ again:
   data as given. A wrapper that only checks or lints the user's data, even
   with `parse` honoured, and passes it on unchanged gives no flag, leaving the
   inner encoder to decode and convert the data as the user gave it. Either way
-  the data is converted once.
+  the data is converted once, and the options that reach the renderer keep
+  `utf8`, so that it converts the text.
 - `/passspec`: the wrapper resolved the spec, possibly from an AST that only
   it knows (see "Wrapper framework" below), and the inner encoder draws the
   whole symbol to it. The wrapper declares the spec options, `width` and

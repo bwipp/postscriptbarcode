@@ -512,12 +512,16 @@ begin
     /sbs [sbs {48 sub} forall] def
 
     /text msglen string def
+    % Bytes from 128 are shown only in ISO/IEC 8859-1, the encoding of the text font
+    /textset utf8 assumeeci length 6 eq and { assumeeci cvi } { 3 } ifelse def
     /l 0 def
     msg {
         dup 0 ge {
-            dup 32 lt 1 index 127 eq or { pop 32 } if
+            dup 32 lt 1 index 127 eq or 1 index 127 gt textset 3 ne and or { pop 32 } if
             text l 3 -1 roll put /l l 1 add def
-        } { pop } ifelse
+        } {
+            dup -1000000 le { neg 1000000 sub /textset exch def } { pop } ifelse
+        } ifelse
     } forall
     /text text 0 l getinterval def
 

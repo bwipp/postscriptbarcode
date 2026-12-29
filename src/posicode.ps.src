@@ -405,9 +405,11 @@ begin
         } if
 
         /text msglen string def
+        % Bytes from 128 are shown only in ISO/IEC 8859-1, the encoding of the text font
+        /textset utf8 assumeeci length 6 eq and { assumeeci cvi } { 3 } ifelse def
         0 1 msglen 1 sub {
             /i exch def
-            text i msg i get dup 32 lt 1 index 127 eq or { pop 32 } if put
+            text i msg i get dup 32 lt 1 index 127 eq or 1 index 127 gt textset 3 ne and or { pop 32 } if put
         } for
         readerinit {  % The leading FNC3 is not shown
             /text text 1 msglen 1 sub getinterval def

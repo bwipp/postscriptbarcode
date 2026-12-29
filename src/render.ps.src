@@ -32,7 +32,7 @@
 % IN THE SOFTWARE.
 
 % --BEGIN RESOURCE render--
-% --REQUIRES preamble raiseerror setuphooks processoptions setanycolor fifocache--
+% --REQUIRES preamble raiseerror setuphooks processoptions fromutf8 setanycolor fifocache--
 % --AST gs1.sst1: GS1 SST 1: Trade items scanned in general retail POS and not general distribution
 % --AST gs1.sst1.ai8200: GS1 SST 1 addendum 1: 2D barcodes carrying AI (8200) on general retail trade items
 % --AST gs1.sst1.dl: GS1 SST 1 addendum 2: 2D barcodes, including GS1 Digital Link URIs, on retail trade items scanned at POS
@@ -55,12 +55,13 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-56 dict
+57 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /setanycolor dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 dup /fifocache dup /uk.co.terryburton.bwipp findresource put
+dup /fromutf8 dup /uk.co.terryburton.bwipp findresource put
 begin
 
 /render [/before /after] //setuphooks exec
@@ -492,6 +493,23 @@ begin
         textgrp 1 eq txt length 0 gt and includetext and or  % or text1 with encoder txt and includetext
         {
             textopts textgrp 1 sub get
+            % Text given in UTF-8 is drawn as ISO/IEC 8859-1, the encoding of a font re-encoded to it
+            utf8 {
+                {
+                    [ () (subspace) (split) ] {
+                        1 index 1 index known {
+                            1 index 1 index get dup type /stringtype eq {
+                                3 //fromutf8 exec
+                                2 index 3 1 roll put
+                            } { pop pop } ifelse
+                        } { pop } ifelse
+                    } forall
+                } stopped {
+                    pop pop  % The group and the key that failed
+                    $error /errorname get $error /errorinfo get
+                    /ok false def exit
+                } if
+            } if
             dup (txt) textgrp 1 eq { txt } { [] } ifelse put
             dup dup () get (content) exch put
             pixx pixy textgrp 4 -1 roll //render.rendertext exec

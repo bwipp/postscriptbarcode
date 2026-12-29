@@ -94,6 +94,12 @@
 % Text excludes non-data characters
 { (^FNC1A^001B) (dontdraw includetext parse parsefnc) code93i /txt get 0 get 0 get } (A B) isEqual
 
+% Bytes from 128 are shown as spaces in a character set other than ISO/IEC 8859-1
+{ (A^ECI000007\277^ECI000003\351) (dontdraw includetext parsefnc) code93i /txt get 0 get 0 get } (A \351) isEqual
+{ (^ECI000026Caf\303\251) (dontdraw includetext parsefnc) code93i /txt get 0 get 0 get } (Caf  ) isEqual
+{ (Caf\303\251) (dontdraw includetext utf8 assumeeci=000026) code93i /txt get 0 get 0 get } (Caf  ) isEqual
+{ (Caf\303\251) (dontdraw includetext utf8) code93i /txt get 0 get 0 get } (Caf\351) isEqual
+
 %
 % Error tests
 %

@@ -162,6 +162,10 @@
 % Control characters and DEL are shown as spaces
 { (A^009B^127C^000) (parse includetext dontdraw) posicode /txt get 0 get 0 get } (A B C ) isEqual
 { (^FNC1A^031B) (parse parsefnc includetext dontdraw) posicode /txt get 0 get 0 get } ( A B) isEqual
+
+% Bytes from 128 are shown as spaces in a character set other than ISO/IEC 8859-1
+{ (Caf\303\251) (utf8 assumeeci=000026 includetext dontdraw) posicode /txt get 0 get 0 get } (Caf  ) isEqual
+{ (Caf\303\251) (utf8 includetext dontdraw) posicode /txt get 0 get 0 get } (Caf\351) isEqual
 { (^FNC1ABC) (parsefnc readerinit dontdraw) posicode } /bwipp.posicodeReaderinitFNC1 isError
 { (^FNC@AABC) (parsefnc readerinit dontdraw) posicode } /bwipp.posicodeReaderinitFNC1 isError
 { (^001) (raw readerinit dontdraw) posicode } /bwipp.posicodeReaderinitRaw isError
