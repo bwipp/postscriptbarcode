@@ -57,7 +57,7 @@ begin
 
 /gs1-128composite {
 
-    55 dict begin
+    56 dict begin
     {
 
     /dontdraw false def
@@ -127,14 +127,15 @@ begin
     % Generate metrics for the 2D part
     %
     comp options << (lintype) (gs1-128) (linwidth) linwidth (dontlint) true >> [/specresolved] //gs1-cc //callencoder exec /compsym exch def
-    compsym (pixx) get 99 eq {(a)} {(c)} ifelse /linktype exch def
+    /linkagea compsym (pixx) get 99 eq def  % CC-A or CC-B, otherwise CC-C
+    /linkagec linkagea not def
 
     %
     % Generate metrics for the linear part
     %
     linear options <<
-        (linkagea) linktype (a) eq
-        (linkagec) linktype (c) eq
+        (linkagea) linkagea
+        (linkagec) linkagec
         (dontlint) true
     >> [/passspec] //gs1-128 //callencoder exec
     dup (sbs) get /linsbs exch def
@@ -153,7 +154,7 @@ begin
     %
     % Construct the composite symbol from the linear and 2D parts
     %
-    linktype (a) eq {
+    linkagea {
         /s linwidth 2 sub 11 idiv def
         /p s 9 sub 2 idiv def
         /x s p sub 1 sub 11 mul 10 add p 0 eq {2 add} if 99 sub def
@@ -210,7 +211,7 @@ begin
 
     (matrix.layout) //gs1-128composite.after exec
 
-    /ccqz linktype (a) eq { 1 } { 2 } ifelse def
+    /ccqz linkagea { 1 } { 2 } ifelse def
     /borderleft
         linsym /borderleft 2 copy known { get } { pop pop 10 } ifelse linlpad length sub
         ccqz cclpad length sub
