@@ -1,0 +1,144 @@
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% vim: set sw=4 sts=4 et:
+%
+% Copyright (c) 2026 Terry Burton
+%
+
+%
+% How each wrapper encoder hands on the options of its inner encoder that
+% change what is encoded, where the wrapper neither reads the option itself nor
+% removes it with a flag of callencoder: /applies where the option reaches the
+% inner encoder, so that the symbol changes or is refused, and /ignored where
+% the wrapper overrides it, so that the symbol is as without it. Each row gives
+% data and options under which the option would show if it reached the inner
+% encoder. tests/test_wrappers holds the table to name every such option of
+% every wrapper.
+%
+/handoffs [
+    [ /azteccodecompact               (parse)              /applies (A^066C)                          () ]
+    [ /azteccodecompact               (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /aztecrune                      (parse)              /ignored (^050^053)                        () ]  % Runes are numeric
+    [ /aztecrune                      (parsefnc)           /ignored (2^FNC15)                         () ]
+    [ /code32                         (includecheck)       /ignored (01234567)                        () ]
+    [ /code32                         (validatecheck)      /ignored (01234567)                        () ]
+    [ /code32                         (includecheckintext) /ignored (01234567)                        (includetext includecheck) ]
+    [ /code39ext                      (includecheck)       /applies (Code39 Ext!)                     () ]
+    [ /code39ext                      (validatecheck)      /applies (Code39 Ext!)                     () ]
+    [ /code39ext                      (includecheckintext) /applies (Code39 Ext!)                     (includetext includecheck) ]
+    [ /code93ext                      (includecheck)       /applies (Code93 Ext!)                     () ]
+    [ /code93ext                      (validatecheck)      /applies (Code93 Ext!)                     () ]
+    [ /coop2of5                       (includecheck)       /applies (01234567)                        () ]
+    [ /coop2of5                       (validatecheck)      /applies (01234567)                        () ]
+    [ /coop2of5                       (includecheckintext) /applies (01234567)                        (includetext includecheck) ]
+    [ /d3aqr                          (parse)              /applies (A^066C)                          (category=1) ]
+    [ /d3aqr                          (parsefnc)           /applies (A^FNC1C)                         (category=1) ]
+    [ /databarexpandedcomposite       (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databarexpandedstacked         (parse)              /applies (\(01\)09521234543213\(91\)A^066C)  () ]
+    [ /databarexpandedstackedcomposite (parse)             /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databarlimitedcomposite        (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databaromnicomposite           (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databarstackedcomposite        (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databarstackedomnicomposite    (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /databartruncatedcomposite      (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /datalogic2of5                  (includecheck)       /applies (01234567)                        () ]
+    [ /datalogic2of5                  (validatecheck)      /applies (01234567)                        () ]
+    [ /datalogic2of5                  (includecheckintext) /applies (01234567)                        (includetext includecheck) ]
+    [ /datamatrixrectangular          (parse)              /applies (A^066C)                          () ]
+    [ /datamatrixrectangular          (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /datamatrixrectangularextension (parse)              /applies (A^066C)                          () ]
+    [ /datamatrixrectangularextension (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /ean13composite                 (parse)              /applies (9520123456788|\(91\)A^066C)      () ]
+    [ /ean8composite                  (parse)              /applies (95200002|\(91\)A^066C)           () ]
+    [ /gs1-128composite               (parse)              /applies (\(01\)09521234543213|\(91\)A^066C) () ]
+    [ /hibccode39                     (includecheck)       /ignored (A999BJC5D6E71)                   () ]
+    [ /hibccode39                     (includecheckintext) /ignored (A999BJC5D6E71)                   (includetext includecheck) ]
+    [ /iata2of5                       (includecheck)       /applies (01234567)                        () ]
+    [ /iata2of5                       (validatecheck)      /applies (01234567)                        () ]
+    [ /iata2of5                       (includecheckintext) /applies (01234567)                        (includetext includecheck) ]
+    [ /identcode                      (includecheck)       /ignored (563102430313)                    () ]
+    [ /identcode                      (validatecheck)      /ignored (563102430313)                    () ]
+    [ /identcode                      (includecheckintext) /ignored (563102430313)                    (includetext includecheck) ]
+    [ /industrial2of5                 (includecheck)       /applies (01234567)                        () ]
+    [ /industrial2of5                 (validatecheck)      /applies (01234567)                        () ]
+    [ /industrial2of5                 (includecheckintext) /applies (01234567)                        (includetext includecheck) ]
+    [ /itf14                          (includecheck)       /ignored (0 952 1234 54321 3)              () ]
+    [ /itf14                          (validatecheck)      /ignored (0 952 1234 54321 3)              () ]
+    [ /itf14                          (includecheckintext) /ignored (0 952 1234 54321 3)              (includetext includecheck) ]
+    [ /leitcode                       (includecheck)       /ignored (21348075016401)                  () ]
+    [ /leitcode                       (validatecheck)      /ignored (21348075016401)                  () ]
+    [ /leitcode                       (includecheckintext) /ignored (21348075016401)                  (includetext includecheck) ]
+    [ /logmars                        (includecheck)       /applies (BOX 42 OF 100)                   () ]
+    [ /logmars                        (validatecheck)      /applies (BOX 42 OF 100)                   () ]
+    [ /logmars                        (includecheckintext) /applies (BOX 42 OF 100)                   (includetext includecheck) ]
+    [ /matrix2of5                     (includecheck)       /applies (01234567)                        () ]
+    [ /matrix2of5                     (validatecheck)      /applies (01234567)                        () ]
+    [ /matrix2of5                     (includecheckintext) /applies (01234567)                        (includetext includecheck) ]
+    [ /microqrcode                    (parse)              /applies (A^066C)                          () ]
+    [ /microqrcode                    (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /pdf417compact                  (parse)              /applies (A^066C)                          () ]
+    [ /pdf417compact                  (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /pzn                            (includecheck)       /ignored (123456)                          () ]
+    [ /pzn                            (validatecheck)      /ignored (123456)                          () ]
+    [ /pzn                            (includecheckintext) /ignored (123456)                          (includetext includecheck) ]
+    [ /rectangularmicroqrcode         (parse)              /applies (A^066C)                          () ]
+    [ /rectangularmicroqrcode         (parsefnc)           /applies (A^FNC1C)                         () ]
+    [ /telepennumeric                 (parse)              /applies (01^050^051)                      () ]
+    [ /upcacomposite                  (parse)              /applies (416000336108|\(91\)A^066C)       () ]
+    [ /upcecomposite                  (parse)              /applies (00123457|\(91\)A^066C)           () ]
+    [ /vin                            (includecheck)       /ignored (1ZZAB12C8DE345678)               () ]
+    [ /vin                            (validatecheck)      /ignored (1ZZAB12C8DE345678)               () ]
+    [ /vin                            (includecheckintext) /ignored (1ZZAB12C8DE345678)               (includetext includecheck) ]
+] def
+
+/handoffflat {  % any -> its leaves, without dictionaries
+    dup type /arraytype eq {
+        { handoffflat } forall
+    } {
+        dup type /dicttype eq { pop } if
+    } ifelse
+} def
+
+/handoffoutcome {  % data options encoder -> [bars, pixels and text] | errorname
+    4 dict begin
+    /enc exch /uk.co.terryburton.bwipp findresource def
+    /opts exch def
+    /data exch def
+    mark { data opts enc } stopped {
+        cleartomark $error /errorname get
+    } {
+        /res exch def pop
+        [ [/sbs /pixs /bhs /bbs /txt] { res exch 2 copy known { get handoffflat } { pop pop } ifelse } forall ]
+    } ifelse
+    end
+} def
+
+/handoffsame {  % encoder option data options -> bool, whether the option leaves the outcome as it is
+    6 dict begin
+    /opts exch def /data exch def /opt exch def /enc exch def
+    /with opts length opt length add 10 add string def
+    with 0 (dontdraw ) putinterval
+    with 9 opts putinterval
+    with 9 opts length add ( ) putinterval
+    with 10 opts length add opt putinterval
+    /a data with 0 9 opts length add getinterval enc handoffoutcome def
+    /b data with enc handoffoutcome def
+    a type b type ne {
+        false
+    } {
+        a type /arraytype eq {
+            a length b length eq dup {
+                0 1 a length 1 sub { dup a exch get exch b exch get ne { pop false exit } if } for
+            } if
+        } {
+            a b eq
+        } ifelse
+    } ifelse
+    end
+} def
+
+handoffs {
+    aload pop /opts exch def /data exch def /expect exch def /opt exch def /enc exch def
+    [ enc opt data opts /handoffsame cvx ] cvx expect /ignored eq isEqual
+} forall

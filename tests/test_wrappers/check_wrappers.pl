@@ -16,6 +16,13 @@
 #     resolves the spec itself, and /passspec where the wrapper returns the
 #     structure of the inner encoder, which draws the whole symbol
 #   - a wrapper that builds a structure of its own puts "/opt options" in it
+#   - each change is an option name, as a string, and a value of one token,
+#     and names an option that the inner encoder declares, or an encoder to
+#     which it hands the options, or a renderer
+#   - tests/ps_tests/wrappers.ps.test states how the wrapper hands on each
+#     option of its inner encoder that changes what is encoded, where the
+#     wrapper passes the user's options and neither reads the option itself
+#     and changes it, nor removes it with a flag; /ignored where it changes it
 #   - a wrapper that gives /passspec declares the spec options that its inner
 #     encoder declares, with the same modunit, so that it resolves and checks
 #     each of them and the inner encoder gets each one resolved, and declares
@@ -51,15 +58,61 @@ sub uncomment {
     return $out;
 }
 
-my %src;
+my (%src, %rensrc);
 for my $file (sort glob 'src/*.ps.src') {
     open(my $fh, '<', $file) || die "Unable to open $file";
     my $src = join('', <$fh>);
     close($fh);
     my $res = parse_source($src);
     $src{$res->{name}} = uncomment($res->{body}) if $res->{type} eq 'ENCODER';
+    $rensrc{$res->{name}} = uncomment($res->{body}) if $res->{name} =~ /^ren/;
 }
 my $encoders = join '|', map { quotemeta } keys %src;
+
+# The options of an encoder or renderer, declared before it processes them
+sub optdecl {
+    my ($defaults) = @_;
+    my %decl;
+    $decl{$1} = 1 while $defaults =~ m{^\s*/(\w+)\s+\S.*?\bdef\b}mg;
+    return \%decl;
+}
+sub encopts {
+    my ($body) = @_;
+    my ($defaults) = $body =~ m{^(.*?)//processoptions\s+exec}s or return {};
+    return optdecl($defaults);
+}
+my %renopts;
+for my $body (values %rensrc) {
+    my ($defaults) = $body =~ m{^(.*?)opt currentdict /opt undef null /apply //processoptions}s or next;
+    %renopts = (%renopts, %{optdecl($defaults)});
+}
+
+# The options that reach an encoder: its own, and those of the encoders to
+# which it hands the user's options
+my %reach;
+sub reach {
+    my ($name) = @_;
+    return $reach{$name} if $reach{$name};
+    my %opts = %{encopts($src{$name})};
+    $reach{$name} = \%opts;
+    while ($src{$name} =~ m{\s(\S+)\s+options\s+<<(?:(?!<<|>>).)*>>\s*\[[^\]]*\]\s+//($encoders)\s+//callencoder\s+exec}gs) {
+        %opts = (%opts, %{reach($2)});
+    }
+    return $reach{$name} = \%opts;
+}
+
+# The options of an inner encoder that change what is encoded, and how the
+# wrappers hand them on
+my @encoding = qw(includecheck includecheckintext validatecheck parse parsefnc);
+my @inputopts = qw(parse parsefnc);
+my %handoff;
+{
+    open(my $fh, '<', 'tests/ps_tests/wrappers.ps.test') || die 'Unable to open tests/ps_tests/wrappers.ps.test';
+    my $table = join('', <$fh>);
+    close($fh);
+    $handoff{"$1 $2"} = $3 while $table =~ m{\[\s*/(\S+)\s+\((\w+)\)\s+/(applies|ignored)\s}g;
+}
+my %handoffwanted;
 
 # The spec options that an encoder declares, with their defaults
 my @specnames = qw(strictspec loosespec propspec xdim xnom xmin xmax hdim hnom mag ast modunit);
@@ -103,8 +156,8 @@ for my $name (sort keys %src) {
     my $written = () = $body =~ m{//callencoder\s+exec}g;
     next unless $written;
     my @calls;
-    while ($body =~ m{(?:^|[\s\{])([^\s\{\}]+)\s+(?:<<\s*>>|[^\s\{\}<>]+)\s+<<((?:(?!<<|>>).)*)>>\s*\[([^\]]*)\]\s+((?:(?!//callencoder)\S+\s+){1,4})//callencoder\s+exec(\s+/args\s+exch\s+def)?}gs) {
-        my %call = (data => $1, flags => $3, inner => $4, args => defined $5);
+    while ($body =~ m{(?:^|[\s\{])([^\s\{\}]+)\s+(<<\s*>>|[^\s\{\}<>]+)\s+<<((?:(?!<<|>>).)*)>>\s*\[([^\]]*)\]\s+((?:(?!//callencoder)\S+\s+){1,4})//callencoder\s+exec(\s+/args\s+exch\s+def)?}gs) {
+        my %call = (data => $1, opts => $2, changes => $3, flags => $4, inner => $5, args => defined $6);
         $call{inner} =~ s{\s+$}{};
         push @calls, \%call;
     }
@@ -150,7 +203,40 @@ for my $name (sort keys %src) {
         }
         push @problems, "$name: returns the structure of an inner encoder given /specresolved, not /passspec"
             if $flag{specresolved} && $call->{args} && $body =~ m{\n\s*args\s*\n};
+
+        my $changes = $call->{changes};
+        my @changed;
+        while ($changes =~ m{\G\s*\((\w+)\)\s+(\([^()]*\)|[^\s()<>\[\]{}]+)(?=\s|$)}gc) {
+            push @changed, $1;
+        }
+        if ($changes !~ m{\G\s*$}gc) {
+            push @problems, "$name: gives callencoder changes other than option names, as strings, each with a value of one token";
+            next;
+        }
+        next unless $call->{inner} =~ m{^//($encoders)$};
+        my $inner = $1;
+        my $reach = reach($inner);
+        for my $opt (grep { !$reach->{$_} && !$renopts{$_} } @changed) {
+            push @problems, "$name: changes $opt, which neither $inner nor a renderer declares";
+        }
+        next unless $call->{opts} eq 'options';
+        my %changed = map { $_ => 1 } @changed;
+        my $own = encopts($body);
+        for my $opt (grep { encopts($src{$inner})->{$_} } @encoding) {
+            next if $flag{inputprocessed} && grep { $_ eq $opt } @inputopts;
+            next if $own->{$opt} && $changed{$opt};
+            $handoffwanted{"$name $opt"} = 1;
+            if (!$handoff{"$name $opt"}) {
+                push @problems, "$name: hands $opt on to $inner, but tests/ps_tests/wrappers.ps.test does not state how";
+            } elsif ($changed{$opt} && $handoff{"$name $opt"} ne 'ignored') {
+                push @problems, "$name: changes $opt, but tests/ps_tests/wrappers.ps.test states that it applies";
+            }
+        }
     }
+}
+for my $row (sort keys %handoff) {
+    push @problems, "tests/ps_tests/wrappers.ps.test: states $row, which no wrapper hands on"
+        unless $handoffwanted{$row};
 }
 
 if (@problems) {

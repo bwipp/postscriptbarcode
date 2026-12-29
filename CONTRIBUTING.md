@@ -495,9 +495,22 @@ data options changes flags //innerencoder //callencoder exec /args exch def
 
 `changes` is a dictionary of options to set for the inner encoder, or to
 remove with `null`, such as `(format) (rectangle)` for a variant or
-`(parsefnc) true` for data that the wrapper has written with `^FNC1`. A
+`(parsefnc) true` for data that the wrapper has written with `^FNC1`. Each
+change is an option name, as a string, and a value of one token, computed
+beforehand where it takes more, and names an option that the inner encoder
+declares, or an encoder to which it hands the options, or a renderer. A
 render option that the wrapper's own structure needs, such as text placement,
 is put in `options` itself, so that it reaches `opt`.
+
+A wrapper that does what an option of its inner encoder would do, such as
+adding a check digit, sets that option off in `changes`, so that the user's
+option does not do it again. Every other option reaches the inner encoder as
+the user gave it. `tests/ps_tests/wrappers.ps.test` states, for each option
+of an inner encoder that changes what is encoded (`includecheck`,
+`includecheckintext`, `validatecheck`, `parse`, `parsefnc`), whether the
+user's option applies or is ignored, for each wrapper that passes the user's
+options and neither reads the option itself and sets it nor removes it with a
+flag, and tests each.
 
 `flags` states what the wrapper has done, which the inner encoder must not do
 again:
@@ -529,7 +542,9 @@ encoder returns or raises an error. A host program may set `_dontdraw` to
 encode once and render the structure itself; it must not set `_specresolved`.
 
 A wrapper that builds a structure of its own puts `/opt options` in it.
-`tests/test_wrappers` holds every wrapper to these rules.
+`tests/test_wrappers` holds every wrapper to these rules, and holds
+`tests/ps_tests/wrappers.ps.test` to name every option that it must and no
+other.
 
 
 ### Implementation Limit Guards
@@ -1486,7 +1501,7 @@ source for attempted optimizations.
 - `tests/ps_tests/*.ps.test`     - Individual resource tests (run from either `build/resource/Resource` or `build/packaged_resource/Resource`); require that test_utils.ps utility is loaded
 - `tests/ps_tests/test.ps`       - PostScript test entrypoint: Loads utility functions then runs all resource tests
 - `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
-- `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder"
+- `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder", and `tests/ps_tests/wrappers.ps.test` to naming how each wrapper hands on each option of its inner encoder that changes what is encoded
 - `tests/test_hooks`             - Holds each encoder to defining and calling its before and after hooks
 - `tests/test_text`              - Holds each encoder to declaring a text offset only where the default is drawn (see "Intermediate Dictionaries")
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
