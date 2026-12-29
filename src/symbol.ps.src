@@ -47,7 +47,10 @@ dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /render dup /uk.co.terryburton.bwipp findresource put
 dup /renlinear dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/symbol [/before /after] //setuphooks exec
 
 /symbol.fimasbs [ 2.25 2.25 2.25 11.25 2.25 11.25 2.25 2.25 2.25 ] readonly def
 /symbol.fimabhs [ //symbol.fimasbs length 2 idiv 1 add {.625} repeat ] readonly def
@@ -117,6 +120,8 @@ begin
     17 dict begin
     {
 
+    (encode) //symbol.before exec
+
     /dontdraw false def
 
     /propspec false def
@@ -167,6 +172,8 @@ begin
     dup /xmax xmax put
     dup /modunit modunit put
     dup /opt options put
+
+    (encode) //symbol.after exec
 
     _render { dup /ren get //symbol.renmap exch get exec } if
 

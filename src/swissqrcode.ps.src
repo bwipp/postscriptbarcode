@@ -41,18 +41,24 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-9 dict
+10 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /processoptions dup /uk.co.terryburton.bwipp findresource put
 dup /callencoder dup /uk.co.terryburton.bwipp findresource put
 dup /parseinput dup /uk.co.terryburton.bwipp findresource put
 dup /renmatrix dup /uk.co.terryburton.bwipp findresource put
 dup /qrcode dup /uk.co.terryburton.bwipp findresource put
+dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 begin
+
+/swissqrcode [/before /after] //setuphooks exec
+
 /swissqrcode {
 
     7 dict begin
     {
+
+    (encode) //swissqrcode.before exec
 
     /dontdraw false def
     /parse false def
@@ -102,6 +108,8 @@ begin
     barcode options << (eclevel) (M) (fixedeclevel) true >> [/inputprocessed] //qrcode //callencoder exec /args exch def
 
     args
+
+    (encode) //swissqrcode.after exec
 
     %
     % The 7mm-wide Swiss Cross is defined by the specification as being an

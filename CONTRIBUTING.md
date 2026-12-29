@@ -196,6 +196,8 @@ Each resource source file has a similar structure:
 5. **Hooks setup**
    - Call `setuphooks` to create encoder-specific or generic hook procedures
    - Enables profiling and debugging via global context hooks
+   - Every encoder defines its before and after hooks and calls each;
+     `tests/test_hooks` holds it to this
 
 6. **Static data structures**
    - Plain definitions of literal structured data (arrays and dicts)
@@ -1475,6 +1477,7 @@ source for attempted optimizations.
 - `tests/ps_tests/test.ps`       - PostScript test entrypoint: Loads utility functions then runs all resource tests
 - `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
 - `tests/test_wrappers`          - Holds each wrapper encoder to the rules of "Calling an Inner Encoder"
+- `tests/test_hooks`             - Holds each encoder to defining and calling its before and after hooks
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
