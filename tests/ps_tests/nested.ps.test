@@ -11,6 +11,8 @@
 /qrcode dup /uk.co.terryburton.bwipp findresource cvx def
 /gs1qrcode dup /uk.co.terryburton.bwipp findresource cvx def
 /isbn dup /uk.co.terryburton.bwipp findresource cvx def
+/gs1-128 dup /uk.co.terryburton.bwipp findresource cvx def
+/logmars dup /uk.co.terryburton.bwipp findresource cvx def
 
 %
 % Run a procedure as a host that sets _dontdraw to obtain the structure
@@ -34,6 +36,22 @@
 { { (9520123456788) (strictspec height=0.5) ean13 } hostdd } /bwipp.renderStrictspecDimOverride isError
 { { (978-1-56581-231-4) (mag=2) isbn } hostdd } /bwipp.renderOrphanedMag isError
 { { (\(01\)09521234543213) (strictspec loosespec) gs1qrcode } hostdd } /bwipp.renderSpecModeMutex isError
+
+%
+% A wrapper encoder checks each spec option that its inner encoder declares,
+% so it refuses one as the inner encoder does
+%
+{ (\(01\)09521234543213) (hdim=12) gs1-128 } /bwipp.renderOrphanedHdim isError
+{ (978-1-56581-231-4) (hdim=12) isbn } /bwipp.renderOrphanedHdim isError
+{ (\(01\)09521234543213) (strictspec mag=1.2 hdim=20) gs1-128 } /bwipp.renderMagExclusive isError
+{ (\(01\)09521234543213) (strictspec xdim=0.3 height=0.5) /databartruncated /uk.co.terryburton.bwipp findresource exec } /bwipp.renderStrictspecDimOverride isError
+{ (\(01\)09521234543213|\(10\)ABC) (strictspec xdim=0.3 height=0.5) /databaromnicomposite /uk.co.terryburton.bwipp findresource exec } /bwipp.renderStrictspecDimOverride isError
+{ (ABC) (strictspec xdim=0.3 width=1) logmars } /bwipp.renderStrictspecDimOverride isError
+
+%
+% The height of the density that LOGMARS derives is not that of its AST
+%
+{ (ABC) (dontdraw strictspec mag=2) logmars /bhs get 0 get 1000 mul round cvi } 348 isEqual
 
 %
 % A host requesting the structure gets the structure of a direct call

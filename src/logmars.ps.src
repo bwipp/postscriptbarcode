@@ -69,7 +69,7 @@ begin
 
 /logmars {
 
-    32 dict begin
+    33 dict begin
     {
 
     (encode) //logmars.before exec
@@ -77,6 +77,7 @@ begin
     /dontdraw false def
     /includecheck false def
     /height -1.0 def
+    /width 0 def
     /propspec false def
     /loosespec false def
     /strictspec false def
@@ -86,6 +87,7 @@ begin
     /xnom -1.0 def
     /xmin -1.0 def
     /xmax -1.0 def
+    /hdim -1.0 def
     /hnom -1.0 def
     /modunit 1 def
 
@@ -109,6 +111,7 @@ begin
     % minimum height being that of the X-dimension's density
     %
     /userhnom hnom def
+    /userhdim hdim def
     /logmars ast /apply_ast //render exec not { //raiseerror exec } if
     /resolve_strictspec //render exec
     userhnom -1 eq strictspec and {
@@ -117,6 +120,7 @@ begin
             exch xdim lt { exit } { pop } ifelse
         } for
         mag div /hnom exch def  % Of the magnified X-dimension, so not magnified again
+        userhdim -1 eq { /hdim hnom mag mul def } if  % Not that of the AST's hnom
     } if
 
     %

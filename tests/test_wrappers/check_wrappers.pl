@@ -16,6 +16,12 @@
 #     resolves the spec itself, and /passspec where the wrapper returns the
 #     structure of the inner encoder, which draws the whole symbol
 #   - a wrapper that builds a structure of its own puts "/opt options" in it
+#   - a wrapper that gives /passspec declares the spec options that its inner
+#     encoder declares, with the same modunit, so that it resolves and checks
+#     each of them and the inner encoder gets each one resolved, and declares
+#     width and height as its inner encoder does, so that it refuses them
+#     under strictspec as the inner encoder would; each with the inner
+#     encoder's default, against which processoptions checks a value's type
 
 use strict;
 use warnings;
@@ -55,6 +61,21 @@ for my $file (sort glob 'src/*.ps.src') {
 }
 my $encoders = join '|', map { quotemeta } keys %src;
 
+# The spec options that an encoder declares, with their defaults
+my @specnames = qw(strictspec loosespec propspec xdim xnom xmin xmax hdim hnom mag ast modunit);
+sub specdecl {
+    my ($body) = @_;
+    my ($defaults) = $body =~ m{^(.*?)//processoptions\s+exec}s or return {};
+    my %decl;
+    for my $spec (@specnames) {
+        $decl{$spec} = $1 if $defaults =~ m{/$spec\s+(\S+)\s+def\b};
+    }
+    for my $dim (qw(width height)) {
+        $decl{$dim} = $1 if $defaults =~ m{/$dim\s+(\S+)\s+def\b};
+    }
+    return \%decl;
+}
+
 # Whether the code after the data's definition builds the named variable anew
 sub rebuilds {
     my ($code, $var) = @_;
@@ -82,8 +103,10 @@ for my $name (sort keys %src) {
     my $written = () = $body =~ m{//callencoder\s+exec}g;
     next unless $written;
     my @calls;
-    while ($body =~ m{(?:^|[\s\{])([^\s\{\}]+)\s+(?:<<\s*>>|[^\s\{\}<>]+)\s+<<((?:(?!<<|>>).)*)>>\s*\[([^\]]*)\]\s+(?:(?!//callencoder)\S+\s+){1,4}//callencoder\s+exec(\s+/args\s+exch\s+def)?}gs) {
-        push @calls, { data => $1, flags => $3, args => defined $4 };
+    while ($body =~ m{(?:^|[\s\{])([^\s\{\}]+)\s+(?:<<\s*>>|[^\s\{\}<>]+)\s+<<((?:(?!<<|>>).)*)>>\s*\[([^\]]*)\]\s+((?:(?!//callencoder)\S+\s+){1,4})//callencoder\s+exec(\s+/args\s+exch\s+def)?}gs) {
+        my %call = (data => $1, flags => $3, inner => $4, args => defined $5);
+        $call{inner} =~ s{\s+$}{};
+        push @calls, \%call;
     }
     if (@calls != $written) {
         push @problems, "$name: calls callencoder other than as data options << changes >> [flags] inner //callencoder exec";
@@ -113,6 +136,18 @@ for my $name (sort keys %src) {
         push @problems, "$name: gives both /passspec and /specresolved" if $flag{passspec} && $flag{specresolved};
         push @problems, "$name: resolves the spec but gives neither /passspec nor /specresolved" if $resolves && !$spec;
         push @problems, "$name: gives a spec flag but does not resolve the spec" if !$resolves && $spec;
+        if ($flag{passspec} && $call->{inner} !~ m{^//($encoders)$}) {
+            push @problems, "$name: gives /passspec to an inner encoder not named as //encoder ($call->{inner})";
+        } elsif ($flag{passspec}) {
+            my $inner = $1;
+            my ($w, $i) = (specdecl($body), specdecl($src{$inner}));
+            my @differ = grep { exists $w->{$_} != exists $i->{$_} } @specnames, qw(width height);
+            push @problems, "$name: declares spec options other than those of $inner: @differ" if @differ;
+            for my $opt (grep { exists $w->{$_} && exists $i->{$_} } @specnames, qw(width height)) {
+                push @problems, "$name: declares $opt $w->{$opt}, but $inner declares $i->{$opt}"
+                    if $w->{$opt} ne $i->{$opt};
+            }
+        }
         push @problems, "$name: returns the structure of an inner encoder given /specresolved, not /passspec"
             if $flag{specresolved} && $call->{args} && $body =~ m{\n\s*args\s*\n};
     }

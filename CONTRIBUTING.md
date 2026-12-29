@@ -507,12 +507,13 @@ again:
   flag, leaving the inner encoder to decode the data as the user gave it.
 - `/passspec`: the wrapper resolved the spec, possibly from an AST that only
   it knows (see "Wrapper framework" below), and the inner encoder draws the
-  whole symbol to it. The inner encoder is given each resolved spec value
-  that the wrapper defines in its current dictionary, in place of the user's;
-  a spec option that the wrapper does not define, such as `hdim` in most
-  linear wrappers, reaches it as the user gave it. It takes no spec mode from
-  `global_ctx` and does not check the spec options against one another, for
-  orphans or against `width` and `height`.
+  whole symbol to it. The wrapper declares the spec options, `width` and
+  `height` as its inner encoder declares them, with the same defaults, so
+  that it checks and resolves each of them as the inner encoder would; the
+  inner encoder is given each resolved value, read from the wrapper's current
+  dictionary, in place of the user's. The inner encoder takes no spec mode
+  from `global_ctx` and does not check the spec options against one another,
+  for orphans or against `width` and `height`.
 - `/specresolved`: the wrapper resolved the spec and sizes the symbol itself,
   and the inner encoder draws a part of it, such as an add-on (ean13), a row
   (codablocka), the host symbol (aztecmesas, d3aqr) or a composite's 2D
@@ -970,7 +971,8 @@ with it, the MaxiCode geometry and gridfit dots, limits it to one module.
 **Wrapper framework:** The outermost encoder consumes the AST. All wrappers
 that have their own AST entry must:
 
-1. Declare spec options (including `propspec`, `hnom`, `ast`)
+1. Declare spec options (including `propspec`, `hnom`, `ast`), and, for a
+   wrapper that gives `/passspec`, those of the inner encoder (such as `hdim`)
 2. Call `apply_ast` under their own encoder name
 3. Call `resolve_strictspec`
 4. For wrappers with a non-1.0 height default: fall back only when the
