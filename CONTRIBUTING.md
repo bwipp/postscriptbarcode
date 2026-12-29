@@ -359,6 +359,7 @@ Example for an encoder:
     % overwrite it, and the data is dropped if processing raises an error
     {null /apply //processoptions exec} stopped {pop stop} if
     /options exch def
+    /modunit 1 def  % Not an option
     /barcode exch def
 
     %
@@ -885,8 +886,9 @@ does not re-read global defaults. Typical global configurations:
 **Options:** `strictspec` (bool), `propspec` (bool, linear only), `loosespec`
 (bool), `mag` (real, default 1.0), `xdim` (mm), `hdim` (mm), `ast`
 (string, default `(default)`), `xnom`/`hnom`/`xmin`/`xmax` (mm, sentinel
--1.0), `modunit` (int). `height` defaults to -1.0 (sentinel); each
-encoder falls back to its own default when the sentinel survives.
+-1.0). `height` defaults to -1.0 (sentinel); each encoder falls back to its
+own default when the sentinel survives. `modunit` (int) is not an option:
+each encoder sets it after processing its options.
 
 **Application Specification Tables (ASTs):** `render.ast` is a static readonly
 dict mapping encoder names to named spec profiles (GS1 SSTs 1-13, ISO
@@ -990,7 +992,8 @@ is not found, `default` silently passes; non-default profiles error.
 
 **Linear encoders** add `propspec`, `hdim`, `hnom` and call `resolve_height`.
 **Matrix encoders** declare `propspec` but omit `hdim` and `hnom`; `modunit` is typically 2 (1 for stacked-linear
-types such as pdf417, micropdf417, codablockf, code16k, code49).
+types such as pdf417, micropdf417, codablockf, code16k, code49), or the
+global context's `default_modunit`.
 
 **Renderer scaling:** Each renderer applies `xdim 72 mul 25.4 div modunit div
 dup scale` when `strictspec` is true. `renmaximatrix` scales to `xdim` per

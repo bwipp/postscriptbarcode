@@ -29,11 +29,11 @@
 #     wrapper passes the user's options and neither reads the option itself
 #     and changes it, nor removes it with a flag; /ignored where it changes it
 #   - a wrapper that gives /passspec declares the spec options that its inner
-#     encoder declares, with the same modunit, so that it resolves and checks
-#     each of them and the inner encoder gets each one resolved, and declares
-#     width and height as its inner encoder does, so that it refuses them
-#     under strictspec as the inner encoder would; each with the inner
-#     encoder's default, against which processoptions checks a value's type
+#     encoder declares, so that it resolves and checks each of them and the
+#     inner encoder gets each one resolved, and declares width and height as
+#     its inner encoder does, so that it refuses them under strictspec as the
+#     inner encoder would; each with the inner encoder's default, against
+#     which processoptions checks a value's type
 
 use strict;
 use warnings;
@@ -127,7 +127,7 @@ my %handoff;
 my %handoffwanted;
 
 # The spec options that an encoder declares, with their defaults
-my @specnames = qw(strictspec loosespec propspec xdim xnom xmin xmax hdim hnom mag ast modunit);
+my @specnames = qw(strictspec loosespec propspec xdim xnom xmin xmax hdim hnom mag ast);
 sub specdecl {
     my ($body) = @_;
     my ($defaults) = $body =~ m{^(.*?)//processoptions\s+exec}s or return {};

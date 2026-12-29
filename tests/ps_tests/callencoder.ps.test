@@ -23,12 +23,12 @@
     >>
     end
 } def
-/allkeys [ /ast /format /hdim /hnom /includetext /loosespec /mag /modunit /parse /parsefnc /propspec /strictspec /xdim /xmax /xmin /xnom ] def
+/allkeys [ /ast /format /hdim /hnom /includetext /loosespec /mag /parse /parsefnc /propspec /strictspec /xdim /xmax /xmin /xnom ] def
 /present {  % dict -> array of the names in allkeys that it holds, as strings
     [ exch //allkeys { 2 copy known { 64 string cvs exch } { pop } ifelse } forall pop ]
 } def
 
-/userspec << /parse true /parsefnc true /strictspec true /loosespec false /propspec true /xdim 0.4 /hdim 10 /xnom 0.3 /xmin 0.2 /xmax 0.5 /hnom 5 /modunit 2 /ast (gs1.sst2) /mag 1.5 /includetext true >> def
+/userspec << /parse true /parsefnc true /strictspec true /loosespec false /propspec true /xdim 0.4 /hdim 10 /xnom 0.3 /xmin 0.2 /xmax 0.5 /hnom 5 /ast (gs1.sst2) /mag 1.5 /includetext true >> def
 
 %
 % The data passes unchanged, the inner encoder gets the structure marker but
@@ -64,7 +64,7 @@
 % /specresolved removes the user's spec options and sets the spec marker
 %
 { (ABC) userspec << >> [/specresolved] //inner //callencoder exec /opts get present } [(includetext) (parse) (parsefnc)] isEqual
-{ (ABC) userspec << /modunit 2 >> [/specresolved] //inner //callencoder exec /opts get /modunit get } 2 isEqual
+{ (ABC) userspec << /xdim 0.5 >> [/specresolved] //inner //callencoder exec /opts get /xdim get } 0.5 isEqual
 { (ABC) userspec << >> [/specresolved] //inner //callencoder exec /specresolved get } true isEqual
 
 %
@@ -72,13 +72,13 @@
 % place of the user's, passes the user's spec options that the caller does not
 % resolve, and sets the spec marker
 %
-/resolved << /strictspec true /loosespec false /propspec false /xdim 0.6 /xnom 0.4 /xmin 0.3 /xmax 0.7 /hdim 12.0 /hnom 8.0 /mag 1.5 /modunit 1 >> def
+/resolved << /strictspec true /loosespec false /propspec false /xdim 0.6 /xnom 0.4 /xmin 0.3 /xmax 0.7 /hdim 12.0 /hnom 8.0 /mag 1.5 >> def
 /fromwrapper {  % wrapperdict -> inner encoder's structure, called from a wrapper with that dict
     begin (ABC) userspec << >> [/passspec] //inner //callencoder exec end
 } def
 { resolved fromwrapper /opts get present }
-    [(hdim) (hnom) (includetext) (loosespec) (modunit) (parse) (parsefnc) (propspec) (strictspec) (xdim) (xmax) (xmin) (xnom)] isEqual
-{ resolved fromwrapper /opts get [ exch dup /xdim get exch dup /hnom get exch dup /propspec get exch /modunit get ] } [0.6 12.0 false 1] isEqual
+    [(hdim) (hnom) (includetext) (loosespec) (parse) (parsefnc) (propspec) (strictspec) (xdim) (xmax) (xmin) (xnom)] isEqual
+{ resolved fromwrapper /opts get [ exch dup /xdim get exch dup /hnom get exch /propspec get ] } [0.6 12.0 false] isEqual
 { resolved fromwrapper /specresolved get } true isEqual
 { resolved dup length dict copy dup /hnom -1.0 put fromwrapper /opts get /hnom get } -1.0 isEqual
 { resolved dup length dict copy dup /hdim undef fromwrapper /opts get /hdim get } 10 isEqual  % Left to the inner encoder
