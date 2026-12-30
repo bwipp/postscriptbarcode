@@ -201,10 +201,15 @@ begin
                     dup {
                         dup 48 lt exch 57 gt or {
                             pop pop
-                            /bwipp.invalidECI (ECI must be 000000 to 999999) //raiseerror exec
+                            /bwipp.invalidECI (ECI must be 000000 to 811799) //raiseerror exec
                         } if
                     } forall
-                    0 exch {48 sub sub 10 mul} forall 10 idiv 1000000 sub
+                    0 exch {48 sub sub 10 mul} forall 10 idiv
+                    dup -811799 lt {
+                        pop pop
+                        /bwipp.invalidECI (ECI must be 000000 to 811799) //raiseerror exec
+                    } if
+                    1000000 sub
                     msg exch j exch put
                     /j j 1 add def
                     dup length 9 sub 9 exch getinterval
