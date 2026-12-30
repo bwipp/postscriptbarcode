@@ -2347,7 +2347,10 @@ static void test_emit_exec_len_all_byte_values(void) {
 	char *out;
 	char input[256];
 	const char *hex_digits = "0123456789ABCDEF";
-	char expect[2 * (2 * 256 + 3) + 128];
+	static const char head[] = "0 0 moveto\n";
+	static const char tail[] =
+		"<656E63> cvn\n/uk.co.terryburton.bwipp findresource exec\n";
+	char expect[sizeof(head) - 1 + 2 * (2 * 256 + 3) + sizeof(tail)];
 	char *p;
 	int i, j;
 
@@ -2361,7 +2364,8 @@ static void test_emit_exec_len_all_byte_values(void) {
 		input[i] = (char)i;
 
 	p = expect;
-	p += sprintf(p, "0 0 moveto\n");
+	memcpy(p, head, sizeof(head) - 1);
+	p += sizeof(head) - 1;
 	for (j = 0; j < 2; j++) {
 		*p++ = '<';
 		for (i = 0; i < 256; i++) {
@@ -2371,7 +2375,7 @@ static void test_emit_exec_len_all_byte_values(void) {
 		*p++ = '>';
 		*p++ = '\n';
 	}
-	sprintf(p, "<656E63> cvn\n/uk.co.terryburton.bwipp findresource exec\n");
+	memcpy(p, tail, sizeof(tail));
 
 	TEST_CHECK((out = bwipp_emit_exec_len(ctx, "enc", input, sizeof(input),
 					      input, sizeof(input))) != NULL);
@@ -2531,7 +2535,6 @@ static void test_emit_pshexstr_exact_output(void) {
 
 static void test_emit_pshexstr_len_zero_bytes(void) {
 	BWIPP *ctx;
-	char *out;
 	static const struct {
 		const char *in;
 		size_t len;
@@ -2552,6 +2555,8 @@ static void test_emit_pshexstr_len_zero_bytes(void) {
 	TEST_ASSERT((ctx = load_from(MOCK_PS)) != NULL);
 
 	for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+		char *out;
+
 		TEST_CASE_("%u", (unsigned int)i);
 		TEST_CHECK((out = bwipp_emit_pshexstr_len(ctx, cases[i].in,
 						cases[i].len)) != NULL);
