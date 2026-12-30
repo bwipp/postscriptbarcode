@@ -804,9 +804,9 @@ defaults via the `global_encoder_defaults` dispatch helper, guarded by
 global defaults. Typical global configurations:
 
 ```postscript
-/uk.co.terryburton.bwipp.global_ctx << /loosespec true >> def                  % General purpose (vector, EPS)
-/uk.co.terryburton.bwipp.global_ctx << /loosespec true /gridfit true >> def    % Bitmap output
-/uk.co.terryburton.bwipp.global_ctx << /strictspec true >> def                 % Strict validation
+/uk.co.terryburton.bwipp.global_ctx << /loosespec true >> def                          % General purpose (vector, EPS)
+/uk.co.terryburton.bwipp.global_ctx << /loosespec true /default_gridfit true >> def    % Bitmap output
+/uk.co.terryburton.bwipp.global_ctx << /strictspec true >> def                         % Strict validation
 ```
 
 **Options:** `strictspec` (bool), `propspec` (bool, linear only), `loosespec`
@@ -1453,6 +1453,9 @@ source for attempted optimizations.
 - `tests/ps_tests/test_utils.ps` - PostScript test utility functions
 - `tests/ps_tests/*.ps.test`     - Individual resource tests (run from either `build/resource/Resource` or `build/packaged_resource/Resource`); require that test_utils.ps utility is loaded
 - `tests/ps_tests/test.ps`       - PostScript test entrypoint: Loads utility functions then runs all resource tests
+- `tests/test_requires`          - Holds each resource's REQUIRES line to the resources that it needs, each before those that need it
+- `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
+- `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
 The `test_utils.ps` file contains the following utility functions required for
 all resource tests:
@@ -1461,6 +1464,8 @@ all resource tests:
 - `isEqual`      - Compare a result of any type, checking that the types match (arrays element-wise, scalars directly)
 - `isError`      - Verify specific error is raised
 - `isErrorInfo`  - Verify specific error is raised with a specific message
+- `fuzzTest`     - Accept success or any `bwipp.*` error, failing on any other error, for fuzzing with arbitrary input
+- `expandpixs`   - Expand the `pixs` of a structure that has `rowheights`, repeating each row as many times as its height
 
 To access the intermediate dictionary without rendering, each of the encoders
 support the following option, which requires `enabledontdraw` to be set in
@@ -1468,13 +1473,17 @@ global context:
 
 - `dontdraw`      - Return structured dict without rendering
 
-Encoders may have one or more of the following debug options, each of which
-requires `enabledebug` to be set in global context:
+Encoders and renderers may have one or more of the following debug options,
+each of which requires `enabledebug` to be set in global context:
 
 - `debugcws`      - Return codeword array
 - `debugbits`     - Return bit array
+- `debugbitseqs`  - Return the bit stream encoded for each group of versions (QR Code)
 - `debugecc`      - Return error correction data
 - `debughexagons` - Return hexagon positions (MaxiCode)
+- `debugbars`     - Return the bars that the linear renderer draws
+- `debugguards`   - Return the bounds of the guard whitespace that the renderer draws
+- `debugpaths`    - Return the paths that the matrix renderer traces
 
 ### Examples of one off testing and debugging
 
@@ -1616,6 +1625,13 @@ Unreachable due to earlier validation:
 - `GS1UnknownCSET82Character` - `lintcset82` catches first
 - `GS1alphaTooLong` - max length fits primes array
 - `GS1requiresNonDigit` - checksum requires non-digits
+
+Implementation limits, raised when the interpreter cannot allocate an array or
+string of the size needed, which in Ghostscript no input within the encoders'
+own limits reaches:
+- `azteccodeInputTooLarge`, `qrcodeInputTooLarge`, `deflateInputTooLarge`
+- `codablockfSymbolTooLarge`, `code16kSymbolTooLarge`, `d3aqrSymbolTooLarge`,
+  `dotcodeSymbolTooLarge`, `micropdf417PixsTooLarge`, `pdf417PixsTooLarge`
 
 
 ## Documentation
