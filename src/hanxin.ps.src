@@ -779,7 +779,7 @@ begin
     /fncvals <<
         /parse parse
         /parsefnc parsefnc
-        /eci true
+        /ecicapable true
         (FNC1) //hanxin.fn1
     >> def
     barcode fncvals //parseinput exec /msg exch def
@@ -1052,17 +1052,17 @@ begin
     % Segments of data [eci data] between ECIs, with eci -1 for none. An ECI
     % closes the mode before it, so each segment is optimised on its own.
     %
-    /eci -1 def  /segst 0 def
+    /segeci -1 def  /segst 0 def
     /segs [
         0 1 msglen 1 sub {
             /i exch def
             msg i get -1000000 le {
-                i 0 gt { [ eci msg segst i segst sub getinterval ] } if
-                /eci msg i get neg 1000000 sub def
+                i 0 gt { [ segeci msg segst i segst sub getinterval ] } if
+                /segeci msg i get neg 1000000 sub def
                 /segst i 1 add def
             } if
         } for
-        [ eci msg segst msglen segst sub getinterval ]
+        [ segeci msg segst msglen segst sub getinterval ]
     ] def
 
     (input.encoding.optimise) //hanxin.before exec

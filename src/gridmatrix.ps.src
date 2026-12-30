@@ -482,7 +482,7 @@ def
     /fncvals <<
         /parse parse
         /parsefnc parsefnc
-        /eci true
+        /ecicapable true
         (FNC1) //gridmatrix.fn1
         (FNC@) //gridmatrix.fna
     >> def
@@ -574,19 +574,19 @@ def
     (input.encoding) //gridmatrix.before exec
 
     %
-    % Segments of data [eci data] between ECIs, with eci -1 for none
+    % Segments of data [segeci data] between ECIs, with segeci -1 for none
     %
-    /eci -1 def  /st 0 def
+    /segeci -1 def  /st 0 def
     /segs [
         0 1 msglen 1 sub {
             /i exch def
             msg i get -1000000 le {
-                i 0 gt { [ eci msg st i st sub getinterval ] } if
-                /eci msg i get neg 1000000 sub def
+                i 0 gt { [ segeci msg st i st sub getinterval ] } if
+                /segeci msg i get neg 1000000 sub def
                 /st i 1 add def
             } if
         } for
-        [ eci msg st msglen st sub getinterval ]
+        [ segeci msg st msglen st sub getinterval ]
     ] def
 
     /isdigit {  % c -> bool

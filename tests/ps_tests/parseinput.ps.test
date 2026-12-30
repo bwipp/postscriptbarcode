@@ -29,7 +29,7 @@
 } [ 65 66 67 ] isEqual
 
 {
-    (ABC) << /parse true /parsefnc true /eci true >> parseinput
+    (ABC) << /parse true /parsefnc true /ecicapable true >> parseinput
 } [ 65 66 67 ] isEqual
 
 {
@@ -186,7 +186,7 @@
 } /bwipp.unknownFNC isError
 
 {  % Keys that enable an option by their presence are refused when false
-    (A) << /parse false /parsefnc false /eci false >> parseinput
+    (A) << /parse false /parsefnc false /ecicapable false >> parseinput
 } /bwipp.parseinputPresenceKeyNotTrue isError
 
 {
@@ -194,23 +194,23 @@
 } /bwipp.parseinputPresenceKeyNotTrue isError
 
 {  % ECI 000000
-    (A^ECI000000BC) << /parse false /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (A^ECI000000BC) << /parse false /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } [65 -1000000 66 67] isEqual
 
 {  % ECI 999999
-    (A^ECI999999BC) << /parse false /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (A^ECI999999BC) << /parse false /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } [65 -1999999 66 67] isEqual
 
 {  % Invalid ECI 99999A
-    (A^ECI99999ABC) << /parse false /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (A^ECI99999ABC) << /parse false /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } /bwipp.invalidECI isError
 
 {  % Truncated ECI (less than 6 digits after ^ECI)
-    (A^ECI12345) << /parse false /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (A^ECI12345) << /parse false /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } /bwipp.truncatedECI isError
 
 {  % Truncated ECI (just ^ECI)
-    (A^ECI) << /parse false /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (A^ECI) << /parse false /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } /bwipp.truncatedECI isError
 
 {  % No parse
@@ -225,7 +225,7 @@
 % parseonly
 
 {  % Without parseonly
-    (XX^000XX^FNC1XX^ECI123456XX) << /parse true /parsefnc true /eci true (FNC1) -1 >> parseinput
+    (XX^000XX^FNC1XX^ECI123456XX) << /parse true /parsefnc true /ecicapable true (FNC1) -1 >> parseinput
 } [ 88 88 0 88 88 -1 88 88 -1123456 88 88 ] isEqual
 
 {  % FNCs not substituted under parseonly

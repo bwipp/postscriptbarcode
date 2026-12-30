@@ -87,15 +87,15 @@ begin
     /fncvals exch def
     /barcode exch def
 
-    /parse     dup dup fncvals exch get def fncvals exch undef
-    /parsefnc  dup dup fncvals exch get def fncvals exch undef
+    /parse      dup dup fncvals exch get def fncvals exch undef
+    /parsefnc   dup dup fncvals exch get def fncvals exch undef
     % These keys enable their option by their presence, so a caller omits them rather than give false
-    /parseonly dup dup fncvals exch 2 copy known {
+    /parseonly  dup dup fncvals exch 2 copy known {
         get dup true ne {
             pop pop pop /bwipp.parseinputPresenceKeyNotTrue (Keys that enable an option by their presence must be true) //raiseerror exec
         } if
     } { pop pop false } ifelse def fncvals exch undef
-    /eci       dup dup fncvals exch 2 copy known {
+    /ecicapable dup dup fncvals exch 2 copy known {
         get dup true ne {
             pop pop pop /bwipp.parseinputPresenceKeyNotTrue (Keys that enable an option by their presence must be true) //raiseerror exec
         } if
@@ -192,7 +192,7 @@ begin
                     pop
                     /bwipp.truncatedFNC (Function character truncated) //raiseerror exec
                 } if
-                dup 0 3 getinterval (ECI) eq eci and {  % "^ECInnnnnn" -> -1nnnnnn
+                dup 0 3 getinterval (ECI) eq ecicapable and {  % "^ECInnnnnn" -> -1nnnnnn
                     dup length 9 lt {
                         pop
                         /bwipp.truncatedECI (ECI truncated) //raiseerror exec
