@@ -162,7 +162,6 @@ begin
     /bordertop 0.0 def
     /borderbottom 0.0 def
     /borderwidth 0.5 def
-    /txt [] def
 
     % text{1-9}* options with common defaults
     /textoptions //render exec /generategroup //processoptions exec
@@ -178,12 +177,16 @@ begin
     /xdim -1.0 def
     /xmin -1.0 def
     /xmax -1.0 def
-    /modunit 2 def
 
-    % The structure stays on the stack until its names are known not to set text options
-    dup {def} forall
-    {opt currentdict /opt undef null /apply //processoptions exec} stopped {pop stop} if
-    /options exch def
+    % The user's options set only the names declared above
+    mark 1 index {/opt get null /apply //processoptions exec} stopped {cleartomark pop stop} if
+    /options exch def pop
+
+    % Then the structure's names, but for those that the user's options set. The
+    % structure stays on the stack until its names are known not to set text options
+    dup {currentdict 2 index known options 3 index known and {pop pop} {def} ifelse} forall
+    currentdict /opt undef
+    << /txt [] >> {currentdict 2 index known {pop pop} {def} ifelse} forall
 
     % Collect text options into an array
     [ exch options ] /textoptions //render exec /collectgroup //processoptions exec /textopts exch def

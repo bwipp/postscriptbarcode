@@ -715,6 +715,12 @@ gives its renderer each resolved value that the renderer reads (`strictspec`,
 X-dimension and fits the symbol to it. `tests/test_structures` holds every
 encoder to both, and every wrapper to the first.
 
+A renderer's options set only the names that it declares as defaults. Its
+other names, such as `sbs`, `pixs`, `pixx` and `modunit`, come from the
+structure alone, and a user's option of the same name is ignored. Where both
+the structure and the user's options set a declared name, the user's value is
+used.
+
 
 ### Default Normalised Units
 
