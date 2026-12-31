@@ -687,16 +687,25 @@ begin
 >> readonly def
 
 %
-% Convert text in UTF-8 to the bytes of the same characters in the character
-% set of an ECI
+% For choosing an ECI to write, ISO/IEC 8859-7 is taken without the characters
+% added to it in 2003, which some hosts do not decode
 %
-/fromutf8 {  % string eci => string
+/fromutf8.choosing <<
+    9 << 16#20AC true 16#20AF true 16#037A true >>
+>> readonly def
 
-    23 dict begin
+%
+% Convert text in UTF-8 to the bytes of the same characters in the character
+% set of an ECI, or given an array of ECIs, choose the first whose character
+% set holds all of the text, or null; the first is the set in force, and the
+% rest are ECIs to write, taken as fromutf8.choosing gives them
+%
+/fromutf8 {  % string eci => string | string [eci ...] => eci | null
+
+    33 dict begin  % 30 entries
     {
 
-    /eci exch def
-    /s exch def
+    exch /s exch def
 
     /tohex {  % int width => string, zero-padded
         /hw exch def 16 8 string cvrs /hx exch def
@@ -729,68 +738,117 @@ begin
         //raiseerror exec
     } def
 
-    /tgt //fromutf8.targets eci known { //fromutf8.targets eci get } { null } ifelse def
-    % The ASCII characters that the target does not hold, or null for all of them
-    /notkept tgt null ne {
-        ()
-    } {
-        //fromutf8.asciikept eci known { //fromutf8.asciikept eci get } { null } ifelse
-    } ifelse def
+    /setup {  % eci =>
+        /eci exch def
+        /tgt //fromutf8.targets eci known { //fromutf8.targets eci get } { null } ifelse def
+        % The ASCII characters that the target does not hold, or null for all of them
+        /notkept tgt null ne {
+            ()
+        } {
+            //fromutf8.asciikept eci known { //fromutf8.asciikept eci get } { null } ifelse
+        } ifelse def
+    } def
 
-    true s { 128 ge { pop false exit } if } forall notkept () eq and
-    {
-        s
-    } {
+    /convert {  % => string | null, for a character that the set does not hold
+        true s { 128 ge { pop false exit } if } forall notkept () eq and
+        {
+            s
+        } {
 
-        /out s length string def
+            /out s length string def
+            /i 0 def
+            /j 0 def
+            {  % loop
+                i s length ge { exit } if
+                s i get dup 128 lt {
+                    notkept null eq { true } { false notkept { 2 index eq { pop true exit } if } forall } ifelse {
+                        /cp exch def exit
+                    } if
+                    out exch j exch put
+                    /j j 1 add def
+                    /i i 1 add def
+                } {
+                    /b exch def
+                    % The number of continuation bytes, and the range of the first, after RFC 3629
+                    b 16#C2 lt b 16#F4 gt or {
+                        /n -1 def
+                    } {
+                        b 16#E0 lt {
+                            /n 1 def /lo 16#80 def /hi 16#BF def
+                        } {
+                            b 16#F0 lt {
+                                /n 2 def
+                                /lo b 16#E0 eq { 16#A0 } { 16#80 } ifelse def
+                                /hi b 16#ED eq { 16#9F } { 16#BF } ifelse def
+                            } {
+                                /n 3 def
+                                /lo b 16#F0 eq { 16#90 } { 16#80 } ifelse def
+                                /hi b 16#F4 eq { 16#8F } { 16#BF } ifelse def
+                            } ifelse
+                        } ifelse
+                    } ifelse
+                    n 0 lt i n add s length ge or { invalid } if
+                    /cp b n 1 eq { 16#C0 } { n 2 eq { 16#E0 } { 16#F0 } ifelse } ifelse sub def
+                    1 1 n {
+                        s exch i add get
+                        dup lo lt 1 index hi gt or { pop invalid } if
+                        16#80 sub cp 64 mul add /cp exch def
+                        /lo 16#80 def /hi 16#BF def
+                    } for
+                    tgt null eq excl cp known or { null } { cp s i n 1 add getinterval tgt 1 get exec } ifelse
+                    dup null eq { pop exit } if
+                    out j 2 index putinterval
+                    length j add /j exch def
+                    /i i n add 1 add def
+                } ifelse
+            } loop
+            i s length lt { null } { out 0 j getinterval } ifelse
+
+        } ifelse
+    } def
+
+    dup type /arraytype eq {
+        % Each character once, as the sequence that its first byte begins,
+        % so that a set is tried over no more characters than it holds
+        /seen 64 dict def
+        /u s length string def
         /i 0 def
         /j 0 def
         {  % loop
             i s length ge { exit } if
-            s i get dup 128 lt {
-                notkept null eq { true } { false notkept { 2 index eq { pop true exit } if } forall } ifelse {
-                    /cp exch def unrepresentable
-                } if
-                out exch j exch put
-                /j j 1 add def
-                /i i 1 add def
+            /b s i get def
+            /n b 16#80 lt { 1 } { b 16#E0 lt { 2 } { b 16#F0 lt { 3 } { 4 } ifelse } ifelse } ifelse def
+            i n add s length gt {  % Not valid UTF-8, refused by the conversion
+                u j s i s length i sub getinterval putinterval
+                /j j s length add i sub def
+                exit
+            } if
+            % The bytes as a number: up to 16#EFFFFF for three, from 16#1000000 for four
+            b n 4 eq { 16#EF sub } if s i 1 add n 1 sub getinterval { exch 256 mul add } forall
+            dup seen exch known {
+                pop
             } {
-                /b exch def
-                % The number of continuation bytes, and the range of the first, after RFC 3629
-                b 16#C2 lt b 16#F4 gt or {
-                    /n -1 def
-                } {
-                    b 16#E0 lt {
-                        /n 1 def /lo 16#80 def /hi 16#BF def
-                    } {
-                        b 16#F0 lt {
-                            /n 2 def
-                            /lo b 16#E0 eq { 16#A0 } { 16#80 } ifelse def
-                            /hi b 16#ED eq { 16#9F } { 16#BF } ifelse def
-                        } {
-                            /n 3 def
-                            /lo b 16#F0 eq { 16#90 } { 16#80 } ifelse def
-                            /hi b 16#F4 eq { 16#8F } { 16#BF } ifelse def
-                        } ifelse
-                    } ifelse
-                } ifelse
-                n 0 lt i n add s length ge or { invalid } if
-                /cp b n 1 eq { 16#C0 } { n 2 eq { 16#E0 } { 16#F0 } ifelse } ifelse sub def
-                1 1 n {
-                    s exch i add get
-                    dup lo lt 1 index hi gt or { pop invalid } if
-                    16#80 sub cp 64 mul add /cp exch def
-                    /lo 16#80 def /hi 16#BF def
-                } for
-                tgt null eq { null } { cp s i n 1 add getinterval tgt 1 get exec } ifelse
-                dup null eq { pop unrepresentable } if
-                out j 2 index putinterval
-                length j add /j exch def
-                /i i n add 1 add def
+                seen exch true put
+                u j s i n getinterval putinterval
+                /j j n add def
             } ifelse
+            /i i n add def
         } loop
-        out 0 j getinterval
-
+        /s u 0 j getinterval def
+        /chosen null def
+        /inforce true def
+        {
+            setup
+            /excl inforce not //fromutf8.choosing eci known and { //fromutf8.choosing eci get } { 0 dict } ifelse def
+            /inforce false def
+            convert null ne { /chosen eci def exit } if
+        } forall
+        chosen
+    } {
+        setup
+        /excl 0 dict def
+        convert
+        dup null eq { pop unrepresentable } if
     } ifelse
 
     } stopped {end stop} if

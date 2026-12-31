@@ -374,7 +374,7 @@ begin
 
 /azteccode {
 
-    135 dict begin
+    137 dict begin
     {
 
     (input.processoptions) //azteccode.before exec
@@ -390,6 +390,7 @@ begin
     /parsefnc false def
     /utf8 false def
     /assumeeci (unset) def
+    /eci (unset) def
     /sampos -1 def
     /samtotal -1 def
     /samid () def
@@ -412,6 +413,9 @@ begin
     raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
         /utf8 false def
         /assumeeci (unset) def
+    } if
+    raw format (rune) eq or {  % No ECI is written in raw bits or a rune
+        /eci (unset) def
     } if
 
     /_render
@@ -536,6 +540,7 @@ begin
         /parsefnc parsefnc
         /utf8 utf8
         /assumeeci assumeeci
+        /eci eci
         /ecicapable true
         (FNC1) fn1
         (FNC@) fna

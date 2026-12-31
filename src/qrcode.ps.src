@@ -733,7 +733,7 @@ def
 
 /qrcode {
 
-    257 dict begin  % 202 entries, sized past a power of two since their lookups are longer in a table of 256
+    257 dict begin  % 203 entries, sized past a power of two since their lookups are longer in a table of 256
     {
 
     (input.processoptions) //qrcode.before exec
@@ -756,6 +756,7 @@ def
     /parsefnc false def
     /utf8 false def
     /assumeeci (unset) def
+    /eci (unset) def
     /mask -1 def
     /suppresskanjimode false def
     /sampos -1 def
@@ -872,6 +873,7 @@ def
         /parsefnc parsefnc
         /utf8 utf8
         /assumeeci assumeeci
+        /eci eci
         /conventioneci 26
         /ecicapable true
         (FNC1) //qrcode.fn1
@@ -925,6 +927,17 @@ def
         } forall
     } if
     /fnc1mode fnc1first fnc1second or def
+
+    format (micro) eq {
+        msg {
+            dup -1000000 le {
+                neg 7 string cvs 1 6 getinterval  % The six digits of -1nnnnnn
+                (Micro QR Code does not support ECIs, such as ECI 000000) dup length string copy
+                dup dup length 6 sub 4 -1 roll putinterval
+                /bwipp.qrcodeMicroNoECI exch //raiseerror exec
+            } { pop } ifelse
+        } forall
+    } if
 
     %
     % Report the Structured Append parity of the message: its bytes as

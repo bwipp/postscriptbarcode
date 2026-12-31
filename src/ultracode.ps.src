@@ -248,7 +248,7 @@ begin
 
 /ultracode {
 
-    129 dict begin  % 126 entries, sized past a power of two so that a table rounded up to one is not nearly full
+    129 dict begin  % 127 entries, sized past a power of two so that a table rounded up to one is not nearly full
     {
 
     (input.processoptions) //ultracode.before exec
@@ -262,6 +262,7 @@ begin
     /parsefnc false def
     /utf8 false def
     /assumeeci (unset) def
+    /eci (unset) def
     /start -1 def          % Chosen by the encoder; 257 for raw codewords and revision 1
     /link1 0 def
     /raw false def
@@ -286,9 +287,10 @@ begin
 
     /barcode exch def
 
-    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn
+    raw {  % Raw codewords are not text, so utf8 applies only to the text drawn, and no ECI is written
         /utf8 false def
         /assumeeci (unset) def
+        /eci (unset) def
     } if
 
     /_render
@@ -441,6 +443,7 @@ begin
             /parsefnc parsefnc
             /utf8 utf8
             /assumeeci assumeeci
+            /eci eci
             /ecicapable true
             (FNC1) fn1
             (FNC3) fn3

@@ -79,6 +79,21 @@
 { (A\302\205) 4 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+0085 is not in ISO/IEC 8859-2)] isErrorInfo  % A C1 control
 { (A\302\200) 23 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+0080 is not in Windows-1252)] isErrorInfo
 
+% Given an array of ECIs, the first whose character set holds the text
+
+{ (Gr\303\274\303\237e) [ 3 26 ] fromutf8 } 3 isEqual
+{ (\320\226\321\203\320\272) [ 3 17 7 26 ] fromutf8 } 7 isEqual
+{ (\303\251\303\251\346\274\242) [ 3 4 26 ] fromutf8 } 26 isEqual  % Held but for the last
+{ (\360\237\230\200\360\237\230\200) [ 3 26 ] fromutf8 } 26 isEqual
+{ (\316\232 \342\202\254) [ 3 9 26 ] fromutf8 } 26 isEqual  % Not ISO/IEC 8859-7's euro when choosing
+{ (\316\232 \342\202\254) [ 9 26 ] fromutf8 } 9 isEqual  % but in the set in force
+{ (\316\232 \342\202\254) 9 fromutf8 } (\312 \244) isEqual
+{ (\346\274\242) [ 3 4 ] fromutf8 } null isEqual
+{ (\303\251\200\303\251) [ 3 26 ] fromutf8 } /bwipp.fromutf8Invalid isError  % Each character once, but not as valid
+{ (A\200A) [ 3 26 ] fromutf8 } /bwipp.fromutf8Invalid isError
+{ (\303\251\303) [ 3 26 ] fromutf8 } /bwipp.fromutf8Invalid isError
+{ (\365\200\200\200\365\200\200\200) [ 26 ] fromutf8 } /bwipp.fromutf8Invalid isError
+
 % A character set without a conversion takes ASCII only
 
 { (\303\274) 20 fromutf8 } [/bwipp.fromutf8Unrepresentable (U+00FC cannot be converted to ECI 000020)] isErrorInfo

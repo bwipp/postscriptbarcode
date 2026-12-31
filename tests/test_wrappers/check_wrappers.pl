@@ -115,9 +115,9 @@ sub reach {
 
 # The options of an inner encoder that change what is encoded, and how the
 # wrappers hand them on
-my @encoding = qw(includecheck includecheckintext validatecheck parse parsefnc utf8 assumeeci);
+my @encoding = qw(includecheck includecheckintext validatecheck parse parsefnc utf8 assumeeci eci);
 my @inputopts = qw(parse parsefnc utf8);
-my @refusedopts = qw(assumeeci);  # Removed with utf8, else passed on to be refused
+my @refusedopts = qw(assumeeci eci);  # Removed with utf8 or as eci=auto, else refused
 my %handoff;
 {
     open(my $fh, '<', 'tests/ps_tests/wrappers.ps.test') || die 'Unable to open tests/ps_tests/wrappers.ps.test';
@@ -264,14 +264,20 @@ for my $name (sort keys %src) {
 # A wrapper that hands its host encoders a list of the user's options, its
 # hostopts, not the options themselves, lists each option of those hosts
 # that changes what is encoded, other than in the text, which they do not
-# draw, and no option that none of them declares
+# draw, and no option that none of them declares. A wrapper that declares
+# eci writes the ECI in a symbol of its own, so it does not list eci.
 for my $name (sort keys %src) {
     my ($body) = $src{$name} =~ m{^/\Q$name\E\.hostopts\s+\[(.*?)\]}ms or next;
     my %listed = map { $_ => 1 } $body =~ m{\((\w+)\)}g;
     my %hosts = map { $_ => 1 } $src{$name} =~ m{/enc\s+//($encoders)\b}g;
     my %declared = map { %{encopts($src{$_})} } keys %hosts;
-    for my $opt (grep { $_ ne 'includecheckintext' && $declared{$_} && !$listed{$_} } @encoding) {
+    my %own = (includecheckintext => 1);
+    $own{eci} = 1 if encopts($src{$name})->{eci};
+    for my $opt (grep { !$own{$_} && $declared{$_} && !$listed{$_} } @encoding) {
         push @problems, "$name: $name.hostopts does not list $opt, which its hosts declare";
+    }
+    if ($own{eci} && $listed{eci}) {
+        push @problems, "$name: $name.hostopts lists eci, which it writes itself";
     }
     for my $opt (grep { !$declared{$_} } sort keys %listed) {
         push @problems, "$name: $name.hostopts lists $opt, which none of its hosts declares";

@@ -2079,6 +2079,8 @@
 % ECIs are not available in GS1 mode, which must be the first mode
 (^FNC1ABC^ECI000003123) (parsefnc dontdraw) /bwipp.hanxinECIwithFNC1 er_tmpl
 (^ECI000003^FNC1ABC123) (parsefnc dontdraw) /bwipp.hanxinECIwithFNC1 er_tmpl
+(^FNC1ABC123) (parsefnc eci=000003 dontdraw) /bwipp.hanxinECIwithFNC1 er_tmpl
+(^FNC1\316\251) (parsefnc utf8 eci=auto dontdraw) /bwipp.hanxinECIwithFNC1 er_tmpl
 (A^ECI000003^FNC1ABC123) (parsefnc dontdraw) /bwipp.hanxinFNC1NotFirstPosition er_tmpl
 
 { (TEST) (version=1 dontdraw) hanxin pop true } true isEqual
@@ -2210,3 +2212,8 @@
 
 % Data given in UTF-8 is converted to the bytes of its characters
 { (Gr\303\274\303\237e) (utf8 dontdraw) hanxin /pixs get } (Gr^252^223e) (parse dontdraw) hanxin /pixs get debugIsEqual
+
+% eci=auto tries GB 2312, whose characters the Chinese modes compact, before UTF-8
+{ (\344\270\255\346\226\207) (utf8 eci=auto dontdraw) hanxin /pixs get } (^ECI000029\326\320\316\304) (parsefnc dontdraw) hanxin /pixs get debugIsEqual
+{ (\345\234\213) (utf8 eci=auto dontdraw) hanxin /pixs get } (^ECI000026\345\234\213) (parsefnc dontdraw) hanxin /pixs get debugIsEqual  % Not in GB 2312
+{ (\320\226\320\260) (utf8 eci=auto dontdraw) hanxin /pixs get } (^ECI000007\266\320) (parsefnc dontdraw) hanxin /pixs get debugIsEqual  % A set of one byte a character first

@@ -39,6 +39,10 @@ XXXX-XX-XX
 * The utf8 and assumeeci options apply only to the text drawn where the data is raw codewords, including those of a composite component (pdf417 ccc, micropdf417 cca and ccb).
 * The utf8 option was enhanced to convert text to Code Page 437 (ECI 000002), to the parts of ISO/IEC 8859 (ECIs 000004 to 000013 and 000015 to 000018), to Windows-1250, 1251, 1252 and 1256 (ECIs 000021 to 000024) and to GB 2312 (ECI 000029).
 * The utf8 option refuses the C1 control characters, U+0080 to U+009F, as text in ISO/IEC 8859-1 and in each of the character sets of ECIs 000002 to 000024 and 000029.
+* The encoders that support ECIs were enhanced with the eci option, which writes at the start of the message the ECI of the data that comes before any ECI given in the data: eci=nnnnnn gives that ECI, and eci=auto, with utf8, chooses one whose character set holds all of that text where the character set in force, that of assumeeci or else the symbology's default, does not, trying the parts of ISO/IEC 8859 before the Windows code pages for each script, then GB 2312 for Han Xin Code, and UTF-8 last.
+* The eci option is refused by the wrapper encoders that build their data (bwipp.eciWithBuiltData), and writes no ECI for raw codewords or in an Aztec Rune.
+* The Aztec Mesas encoder writes the ECI of the eci option at the start of the Mesa.
+* The Micro QR Code encoder was changed to raise bwipp.qrcodeMicroNoECI, rather than bwipp.qrcodeNoValidSymbol, for an ECI.
 
 
 2026-12-18

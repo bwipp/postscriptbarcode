@@ -1313,3 +1313,25 @@
     uk.co.terryburton.bwipp.report /assumeeci known
     end
 } false isEqual
+
+% eci
+{ (\320\226\321\203\320\272) (utf8 eci=auto dontdraw) qrcode /pixs get } (^ECI000007^182^227^218) (parse parsefnc dontdraw) qrcode /pixs get debugIsEqual
+{ (ABC) (eci=000026 dontdraw) qrcode /pixs get } (^ECI000026ABC) (parsefnc dontdraw) qrcode /pixs get debugIsEqual
+{ (A^ECI000007B) (parsefnc format=micro dontdraw) qrcode } [/bwipp.qrcodeMicroNoECI (Micro QR Code does not support ECIs, such as ECI 000007)] isErrorInfo
+{ (\320\226) (utf8 eci=auto format=micro dontdraw) qrcode } /bwipp.qrcodeMicroNoECI isError
+{ (\320\226) (utf8 eci=auto dontdraw) /microqrcode /uk.co.terryburton.bwipp findresource exec } /bwipp.qrcodeMicroNoECI isError
+{ (ABC) (utf8 eci=auto format=micro dontdraw) qrcode /pixs get } (ABC) (format=micro dontdraw) qrcode /pixs get debugIsEqual
+{ (\(01\)09521234543213) (eci=000007 dontdraw) /gs1qrcode /uk.co.terryburton.bwipp findresource exec } [/bwipp.eciWithBuiltData (An ECI cannot be given for data that the encoder builds)] isErrorInfo
+{ (\(01\)09521234543213) (utf8 eci=auto dontdraw) /gs1qrcode /uk.co.terryburton.bwipp findresource exec /pixs get } (\(01\)09521234543213) (dontdraw) /gs1qrcode /uk.co.terryburton.bwipp findresource exec /pixs get debugIsEqual
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (\320\226\321\203\320\272) (utf8 eci=auto dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /eci get
+    end
+} 7 isEqual
+{  % Reported only where an ECI was written
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (Gr\303\274) (utf8 eci=auto dontdraw) qrcode pop
+    uk.co.terryburton.bwipp.report /eci known
+    end
+} false isEqual

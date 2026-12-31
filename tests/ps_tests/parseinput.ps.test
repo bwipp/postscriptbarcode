@@ -421,3 +421,65 @@
     (^065\303\274) << /parse true /parsefnc false /utf8 true >> parseinput
 } [ 65 252 ] isEqual
 
+
+%
+% eci: the ECI of the text before the first typed ECI, written at its start
+%
+
+/eciopts { /eciopt exch def << /parse false /parsefnc true /ecicapable true /utf8 true /defaulteci 3 /eci eciopt >> } def
+
+{ (Gr\303\274) (auto) eciopts parseinput } [ 71 114 252 ] isEqual  % The default holds it
+{ (\320\226\321\203\320\272) (auto) eciopts parseinput } [ -1000007 182 227 218 ] isEqual  % ISO/IEC 8859-5
+{ (\342\200\236\320\226\321\203\320\272\342\200\234) (auto) eciopts parseinput } [ -1000022 132 198 243 234 147 ] isEqual  % Windows-1251
+{ (5 \342\202\254) (auto) eciopts parseinput } [ -1000017 53 32 164 ] isEqual  % ISO/IEC 8859-15
+{ (\342\200\234A\342\200\235) (auto) eciopts parseinput } [ -1000023 147 65 148 ] isEqual  % Windows-1252
+{ (\316\232\316\261) (auto) eciopts parseinput } [ -1000009 202 225 ] isEqual  % ISO/IEC 8859-7
+{ (\316\232 \342\202\254) (auto) eciopts parseinput } [ -1000026 206 154 32 226 130 172 ] isEqual  % Not ISO/IEC 8859-7's euro
+{ (\346\274\242) (auto) eciopts parseinput } [ -1000026 230 188 162 ] isEqual  % UTF-8
+{ (\342\226\221) (auto) eciopts parseinput } [ -1000026 226 150 145 ] isEqual  % Not Code Page 437
+{
+    (\344\270\255) << /parse false /parsefnc false /ecicapable true /utf8 true /eci (auto) /autoecis [ 29 ] >> parseinput
+} [ -1000029 214 208 ] isEqual  % The symbology's autoecis, before UTF-8
+{
+    (\320\226) << /parse false /parsefnc false /ecicapable true /utf8 true /eci (auto) /autoecis [ 29 ] >> parseinput
+} [ -1000007 182 ] isEqual  % After parseinput.autoorder
+{
+    (\345\234\213) << /parse false /parsefnc false /ecicapable true /utf8 true /eci (auto) /autoecis [ 29 ] >> parseinput
+} [ -1000026 229 156 139 ] isEqual  % Then UTF-8
+{ (^ECI000004Za\305\274) (auto) eciopts parseinput } [ -1000004 90 97 191 ] isEqual  % A typed ECI first
+{ (Za\305\274^ECI000026\320\226) (auto) eciopts parseinput } [ -1000004 90 97 191 -1000026 208 150 ] isEqual  % Before a typed ECI
+{ (A^^ECI000026) (auto) eciopts parseinput } [ 65 94 69 67 73 48 48 48 48 50 54 ] isEqual  % An escaped caret
+{ (ABC) (000007) eciopts parseinput } [ -1000007 65 66 67 ] isEqual
+{ (\320\226) (000007) eciopts parseinput } [ -1000007 182 ] isEqual
+{ (ABC) (unset) eciopts parseinput } [ 65 66 67 ] isEqual
+{
+    (ABC) << /parse false /parsefnc false /ecicapable true /eci (000026) >> parseinput
+} [ -1000026 65 66 67 ] isEqual  % Without utf8
+{
+    (\316\232) << /parse false /parsefnc false /ecicapable true /utf8 true /defaulteci 3 /assumeeci (000009) /eci (auto) >> parseinput
+} [ 202 ] isEqual  % The assumed set holds it
+{
+    (\316\232 \342\202\254) << /parse false /parsefnc false /ecicapable true /utf8 true /defaulteci 3 /assumeeci (000009) /eci (auto) >> parseinput
+} [ 202 32 164 ] isEqual  % The assumed set is taken whole, with its euro
+{
+    (AB^065) << /parse true /parsefnc false /ecicapable true /utf8 true /defaulteci 3 /assumeeci (000170) /eci (auto) >> parseinput
+} [ 65 66 65 ] isEqual  % The caret of an escape is not text
+{ (ABC) (811800) eciopts parseinput } [/bwipp.eciBadValue (eci must be auto or a six-digit ECI, 000000 to 811799)] isErrorInfo
+{ (ABC) (12) eciopts parseinput } /bwipp.eciBadValue isError
+{ (ABC) (Auto) eciopts parseinput } /bwipp.eciBadValue isError
+{
+    (ABC) << /parse false /parsefnc false /ecicapable true /eci (auto) >> parseinput
+} [/bwipp.eciAutoWithoutUtf8 (eci=auto chooses from text given in UTF-8, with utf8)] isErrorInfo
+{  % The ECI written leaves no text before an ECI for assumeeci
+    (\320\226) << /parse false /parsefnc false /ecicapable true /utf8 true /assumeeci (000004) /eci (000007) >> parseinput
+} [ -1000007 182 ] isEqual
+{
+    (\305\274) << /parse false /parsefnc false /ecicapable true /utf8 true /assumeeci (000004) /eci (000007) >> parseinput
+} [/bwipp.fromutf8Unrepresentable (U+017C is not in ISO/IEC 8859-5)] isErrorInfo
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 10 dict def
+    (\320\226) << /parse false /parsefnc false /ecicapable true /utf8 true /assumeeci (000004) /eci (000007) >> parseinput pop
+    uk.co.terryburton.bwipp.report /assumeeci known
+    end
+} false isEqual
+{ (A\303) (auto) eciopts parseinput } /bwipp.fromutf8Invalid isError

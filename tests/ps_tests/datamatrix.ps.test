@@ -2072,6 +2072,9 @@
 % Reader Programming stays the first codeword ahead of ECIs that lead the data
 { (^ECI000026^PROGABC123) (parsefnc dontdraw) datamatrix /pixs get } (^PROG^ECI000026ABC123) (parsefnc dontdraw) datamatrix /pixs get isEqual
 { (^ECI000026^PROGABC) (parsefnc debugcws) datamatrix } [ 234 241 27 66 67 68 129 56 ] debugIsEqual  % PROG, ECI 000026, ABC, PAD PAD
+% and ahead of the ECI of the eci option
+{ (^PROGABC123) (parsefnc eci=000026 dontdraw) datamatrix /pixs get } (ABC123) (readerinit eci=000026 dontdraw) datamatrix /pixs get isEqual
+{ (^PROGABC) (parsefnc eci=000026 debugcws) datamatrix } [ 234 241 27 66 67 68 129 56 ] debugIsEqual  % PROG, ECI 000026, ABC, PAD PAD
 % Reader Programming is the first codeword, ahead of a latch to C40 (expected from an independent implementation)
 { (ABCDEFGHIJKL) (readerinit dontdraw) datamatrix /pixs get } [
     1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
@@ -2137,3 +2140,11 @@
 { (^065^066) (raw utf8 dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual
 { (^065^066) (raw utf8 assumeeci=convention dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual
 { (^065^066) (raw assumeeci=convention dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual
+{ (\316\232\316\261\316\273\316\267\316\274\316\255\317\201\316\261) (utf8 eci=auto dontdraw) datamatrix /pixs get } (^ECI000009^202^225^235^231^236^221^241^225) (parse parsefnc dontdraw) datamatrix /pixs get debugIsEqual
+{ (\(01\)09521234543213) (eci=000026 dontdraw) /gs1datamatrix /uk.co.terryburton.bwipp findresource exec } /bwipp.eciWithBuiltData isError
+
+% Raw codewords are given as they are, so no ECI is written or reported
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 8 dict def
+    (^000) (raw parse eci=000007 dontdraw) datamatrix pop uk.co.terryburton.bwipp.report /eci known end
+} false isEqual

@@ -253,3 +253,19 @@
 
 % Under utf8 the host's data converts as the supplement's does
 { (Gr\303\274\303\237e|Mesa \303\274) (host=code128 utf8 dontdraw) aztecmesas /pixs get } (Gr^252^223e|Mesa ^252) (host=code128 parse dontdraw) aztecmesas /pixs get debugIsEqual
+
+% eci is written at the start of the Mesa, as if typed there, whatever the
+% host, and judges only the supplement's text; the host is never given it
+{ (0|Mesa) (host=code128 eci=000007 dontdraw) aztecmesas /pixs get } (0|^ECI000007Mesa) (host=code128 parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (AB|Mesa) (host=code93i eci=000007 dontdraw) aztecmesas /pixs get } (AB|^ECI000007Mesa) (host=code93i parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (12345|\320\226) (host=code128 utf8 eci=auto dontdraw) aztecmesas /pixs get } (12345|^ECI000007^182) (host=code128 parse parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (Caf\303\251|\320\226) (host=code128 utf8 eci=auto dontdraw) aztecmesas /pixs get } (Caf^233|^ECI000007^182) (host=code128 parse parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (0|Mesa) (host=code93i eci=000007 sampos=1 samtotal=2 dontdraw) aztecmesas /pixs get } (0|^ECI000007Mesa) (host=code93i parsefnc sampos=1 samtotal=2 dontdraw) aztecmesas /pixs get debugIsEqual  % Still a host of only zeros
+{
+    10 dict begin /uk.co.terryburton.bwipp.report 8 dict def
+    (AB|\320\226) (host=code93i utf8 eci=auto dontdraw) aztecmesas pop uk.co.terryburton.bwipp.report /eci get end
+} 7 isEqual
+(\320\226|A) (host=code93i utf8 eci=auto dontdraw) /bwipp.fromutf8Unrepresentable er_tmpl  % No ECI can precede the primary
+(0|Mesa) (host=code39 eci=12 dontdraw) /bwipp.eciBadValue er_tmpl
+(0|Mesa) (host=code128 eci=auto dontdraw) /bwipp.eciAutoWithoutUtf8 er_tmpl
+

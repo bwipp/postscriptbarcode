@@ -36,13 +36,19 @@
 currentglobal
 true setglobal
 /setpacking where {pop currentpacking true setpacking} if
-8 dict
+10 dict
 dup /raiseerror dup /uk.co.terryburton.bwipp findresource put
 dup /setuphooks dup /uk.co.terryburton.bwipp findresource put
 dup /fromutf8 dup /uk.co.terryburton.bwipp findresource put
 begin
 
 /parseinput [/before /after] //setuphooks exec
+
+%
+% The ECIs from which eci=auto chooses, in order of preference: for each
+% script the part of ISO/IEC 8859 before the Windows code page, then UTF-8
+%
+/parseinput.autoorder [ 3 17 23 4 21 15 6 11 5 7 22 9 8 24 10 13 ] readonly def
 
 %
 % Under utf8, a caret that is text must be held by the character set in force
@@ -89,7 +95,7 @@ begin
 
 /parseinput {
 
-    24 dict begin
+    25 dict begin
     {
 
     /fncvals exch def
@@ -114,6 +120,7 @@ begin
     % be the symbology's convention (conventioneci), or the character set of
     % the ECI that precedes it
     /utf8 false def
+    /assumeeci (unset) def
     /assumed false def
     /assumedused false def
     fncvals /utf8 known fncvals /assumeeci known or {
@@ -142,12 +149,81 @@ begin
         } if
     } if
 
+    % eci=nnnnnn names the ECI of the text before the first typed ECI, written
+    % at the start of the message; eci=auto writes none where the set in force
+    % holds that text, and otherwise the first ECI whose character set holds
+    % all of it: of parseinput.autoorder, then of the symbology's autoecis,
+    % then UTF-8
+    /autoecis fncvals /autoecis known { fncvals /autoecis get } { [] } ifelse def
+    fncvals /autoecis undef
+    /eciwritten -1 def
+    fncvals /eci known {
+        /eci fncvals /eci get def
+        fncvals /eci undef
+        eci (unset) ne {
+            eci (auto) eq {
+                utf8 not {
+                    /bwipp.eciAutoWithoutUtf8 (eci=auto chooses from text given in UTF-8, with utf8) //raiseerror exec
+                } if
+            } {
+                eci length 6 ne
+                true eci { dup 48 lt exch 57 gt or { pop false } if } forall not or
+                { true } { eci cvi 811799 gt } ifelse {
+                    /bwipp.eciBadValue (eci must be auto or a six-digit ECI, 000000 to 811799) //raiseerror exec
+                } if
+            } ifelse
+            % The text before the first typed ECI
+            /k 0 def
+            /eciend barcode length def
+            parsefnc ecicapable and {
+                {
+                    k barcode length 1 sub ge { exit } if
+                    barcode k get 94 eq {
+                        barcode k 1 add get 94 eq {
+                            /k k 2 add def
+                        } {
+                            k 3 add barcode length lt {
+                                barcode k 1 add 3 getinterval (ECI) eq { /eciend k def exit } if
+                            } if
+                            /k k 1 add def
+                        } ifelse
+                    } {
+                        /k k 1 add def
+                    } ifelse
+                } loop
+            } if
+            eciend 0 gt {
+                eci (auto) eq {
+                    barcode 0 eciend getinterval
+                    parse parsefnc or {  % The "^" of an escape is not text
+                        dup length string 0 3 -1 roll {
+                            dup 94 eq { pop } { 3 copy put pop 1 add } ifelse
+                        } forall
+                        0 exch getinterval
+                    } if
+                    [ tgt //parseinput.autoorder aload pop autoecis aload pop 26 ] //fromutf8 exec
+                    dup tgt eq { pop } { /eciwritten exch def } ifelse
+                } {
+                    /eciwritten eci cvi def
+                } ifelse
+                eciwritten 0 ge {
+                    /tgt eciwritten def
+                    /assumed false def
+                } if
+            } if
+        } if
+    } if
+
     //parseinput.latevars /init get exec
 
     (input.parse) //parseinput.before exec
 
-    /msg barcode length array def
+    /msg barcode length eciwritten 0 ge { 1 add } if array def
     /j 0 def
+    eciwritten 0 ge {
+        msg 0 -1000000 eciwritten sub put
+        /j 1 def
+    } if
     /fnc1secondseen false def
     barcode {  % loop
         (^) search exch
@@ -325,6 +401,13 @@ begin
         /uk.co.terryburton.bwipp.report where {
             /uk.co.terryburton.bwipp.report get dup type /dicttype eq { dup wcheck } { false } ifelse {
                 /assumeeci assumedeci put
+            } { pop } ifelse
+        } if
+    } if
+    eciwritten 0 ge {
+        /uk.co.terryburton.bwipp.report where {
+            /uk.co.terryburton.bwipp.report get dup type /dicttype eq { dup wcheck } { false } ifelse {
+                /eci eciwritten put
             } { pop } ifelse
         } if
     } if

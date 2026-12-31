@@ -53,12 +53,13 @@ begin
 %                   from it, since the wrapper decoded or built it, so the
 %                   user's input options are removed: parse, parsefnc and
 %                   utf8, and assumeeci where utf8 is given (without utf8, the
-%                   inner encoder refuses assumeeci). A wrapper that builds
-%                   its data from the user's under utf8 converts it itself. A
-%                   wrapper that only checks the user's data, even with parse
-%                   honoured, and passes it on unchanged gives no flag.
-%                   Options for reading what the wrapper wrote, such as
-%                   parsefnc for ^FNC1, go in changes.
+%                   inner encoder refuses assumeeci); eci=auto is removed and
+%                   any other eci refused. A wrapper that builds its data from
+%                   the user's under utf8 converts it itself. A wrapper that
+%                   only checks the user's data, even with parse honoured, and
+%                   passes it on unchanged gives no flag. Options for reading
+%                   what the wrapper wrote, such as parsefnc for ^FNC1, go in
+%                   changes.
 %  /passspec        The wrapper resolved the spec, which can come from an
 %                   application standard that only it knows, and the inner
 %                   encoder draws the whole symbol to it. The inner encoder is
@@ -111,6 +112,12 @@ begin
     /inneropts options dup length changes length add //callencoder.spec length 1 add add dict copy def
     inputprocessed {
         inneropts /utf8 known { inneropts /assumeeci undef } if
+        inneropts /eci known {
+            inneropts /eci get (auto) ne {
+                /bwipp.eciWithBuiltData (An ECI cannot be given for data that the encoder builds) //raiseerror exec
+            } if
+            inneropts /eci undef
+        } if
         //callencoder.input { inneropts exch undef } forall
     } if
     specresolved {
