@@ -665,11 +665,17 @@ literal text:
 ```
 
 - `fromutf8.targets` - The character sets with a conversion, by ECI, each with its name and a procedure giving the bytes of a character or null
+- `fromutf8.lookup` - Finds a character by bisection in a table of records sorted by code point: the code point in two bytes, then the character's bytes
 - `fromutf8.asciikept` - The character sets without a conversion that hold ASCII as it is, with the ASCII characters that each does not hold
 
 Text that is not valid UTF-8 raises `bwipp.fromutf8Invalid`, and a character
 that the set does not hold, or any text in a set without a conversion beyond
 the ASCII it holds, `bwipp.fromutf8Unrepresentable`, naming the character.
+
+The tables of the one-byte character sets and of GB 2312 are written by
+`contrib/development/build-eci-tables.py` from Python's codecs, between the
+comment lines that it names; ASCII and the C1 controls, U+0080 to U+009F, are
+left out of them. Rerun it and replace those lines to change a table.
 
 ### Error Handling (`raiseerror.ps.src`)
 

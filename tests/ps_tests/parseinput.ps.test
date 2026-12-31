@@ -347,9 +347,13 @@
     (\303\274) << /parse false /parsefnc false /utf8 true /assumeeci (00002x) >> parseinput
 } /bwipp.assumeeciBadValue isError
 
-{  % A default without a conversion
+{  % A default of two bytes per character
     (A\303\274) << /parse false /parsefnc false /utf8 true /defaulteci 29 >> parseinput
-} /bwipp.fromutf8Unrepresentable isError
+} [ 65 168 185 ] isEqual
+
+{
+    (A\303\237) << /parse false /parsefnc false /utf8 true /defaulteci 29 >> parseinput
+} [/bwipp.fromutf8Unrepresentable (U+00DF is not in GB 2312)] isErrorInfo
 
 {
     (A) << /parse false /parsefnc false /utf8 true /defaulteci 29 >> parseinput

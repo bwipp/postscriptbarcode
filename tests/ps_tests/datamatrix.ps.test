@@ -2097,6 +2097,8 @@
 { (Gr\303\274\303\237e) (utf8 assumeeci=convention dontdraw) datamatrix /pixs get } (Gr^252^223e) (parse dontdraw) datamatrix /pixs get debugIsEqual
 { (^ECI000026\342\202\254) (utf8 parsefnc dontdraw) datamatrix /pixs get } (^ECI000026^226^130^172) (parse parsefnc dontdraw) datamatrix /pixs get debugIsEqual
 { (\342\202\254) (utf8 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError
+{ (^ECI000004Za\305\274) (utf8 parsefnc dontdraw) datamatrix /pixs get } (^ECI000004Za^191) (parse parsefnc dontdraw) datamatrix /pixs get debugIsEqual  % The set of a typed ECI
+{ (^ECI000022\320\226\342\200\236) (utf8 parsefnc dontdraw) datamatrix /pixs get } (^ECI000022^198^132) (parse parsefnc dontdraw) datamatrix /pixs get debugIsEqual
 { (Gr\303\274) (assumeeci=convention dontdraw) datamatrix } /bwipp.assumeeciWithoutUtf8 isError
 
 % Data in UTF-8 converted to the character set of an ECI that the host assumes, encoding no ECI
@@ -2114,12 +2116,14 @@
     uk.co.terryburton.bwipp.report /assumeeci known
     end
 } false isEqual
-{ (Gr\303\274) (utf8 assumeeci=000007 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % No conversion to ISO/IEC 8859-5
+{ (\320\226\321\203\320\272) (utf8 assumeeci=000007 dontdraw) datamatrix /pixs get } (^182^227^218) (parse dontdraw) datamatrix /pixs get debugIsEqual
+{ (Gr\303\274) (utf8 assumeeci=000007 dontdraw) datamatrix } [/bwipp.fromutf8Unrepresentable (U+00FC is not in ISO/IEC 8859-5)] isErrorInfo
 { (ABC) (utf8 assumeeci=000025 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % ASCII is not as it is in UTF-16BE
 { (Gr\303\274) (utf8 assumeeci=latin1 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
 { (Gr\303\274) (utf8 assumeeci=1000000 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
-{ (Gr\303\274) (utf8 assumeeci=26 dontdraw) datamatrix } [/bwipp.assumeeciBadValue (assumeeci must be convention or a six-digit character set ECI, 000003 to 000898)] isErrorInfo  % Six digits
-{ (Gr\303\274) (utf8 assumeeci=000002 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
+{ (Gr\303\274) (utf8 assumeeci=26 dontdraw) datamatrix } [/bwipp.assumeeciBadValue (assumeeci must be convention or a six-digit character set ECI, 000002 to 000898)] isErrorInfo  % Six digits
+{ (Gr\303\274) (utf8 assumeeci=000002 dontdraw) datamatrix /pixs get } (Gr^129) (parse dontdraw) datamatrix /pixs get debugIsEqual  % Code Page 437
+{ (Gr\303\274) (utf8 assumeeci=000001 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError
 { (Gr\303\274) (utf8 assumeeci=000899 dontdraw) datamatrix } /bwipp.assumeeciBadValue isError  % Binary data, not a character set
 { (ABC) (utf8 assumeeci=000898 dontdraw) datamatrix } /bwipp.fromutf8Unrepresentable isError  % In range, without a conversion
 { (Gr\303\274) (utf8 assumeeci= dontdraw) datamatrix } /bwipp.assumeeciBadValue isError

@@ -93,14 +93,14 @@ begin
 
     %
     % Under utf8, convert the data given to the character set that its third
-    % element states: UTF-8 (1) or ISO/IEC 8859-1 (2). The other parts of
-    % ISO/IEC 8859 (3 to 8) take ASCII only
+    % element states: UTF-8 (1), or ISO/IEC 8859-1, -2, -4, -5, -7, -10 or -15
+    % (2 to 8)
     %
     utf8 {
         barcode (\n) search { pop pop (\n) search { pop pop } if } if
         dup length 0 gt { 0 get } { pop 0 } ifelse
         dup 49 ge 1 index 56 le and {  % Any other character set is refused below
-            dup 49 eq { pop 26 } { 50 eq { 3 } { /ascii } ifelse } ifelse /tgt exch def
+            [ 26 3 4 6 7 9 12 17 ] exch 49 sub get /tgt exch def
             input << /parse parse /parseonly true /parsefnc false /utf8 true /defaulteci tgt >> //parseinput exec /barcode exch def
         } { pop } ifelse
     } if
