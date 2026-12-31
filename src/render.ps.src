@@ -1294,18 +1294,28 @@ begin
 } bind def
 
 %
-%  Apply defaults from global context for properties common to all encoders
-%  Guarded by _specresolved so inner encoders do not re-read global defaults
+%  Apply defaults from global context for properties common to all encoders,
+%  and for utf8 and assumeeci in the encoders that take them. Guarded by
+%  _specresolved and _inputprocessed so that inner encoders do not re-read
+%  global defaults that their wrapper has applied
 %
 /render.global_encoder_defaults {
-    /uk.co.terryburton.bwipp._specresolved dup where {exch get} {pop false} ifelse not {
-        /uk.co.terryburton.bwipp.global_ctx dup where {
-            exch get
+    /uk.co.terryburton.bwipp.global_ctx dup where {
+        exch get  % ctx
+        /uk.co.terryburton.bwipp._specresolved dup where {exch get} {pop false} ifelse not {
             dup /loosespec  2 copy known { get { /loosespec  true def } if } { pop pop } ifelse
             dup /strictspec 2 copy known { get { /strictspec true def } if } { pop pop } ifelse
-                /propspec 2 copy known { get { /propspec true def } if } { pop pop } ifelse
-        } {pop} ifelse
-    } if
+            dup /propspec   2 copy known { get { /propspec   true def } if } { pop pop } ifelse
+        } if
+        /uk.co.terryburton.bwipp._inputprocessed dup where {exch get} {pop false} ifelse not
+        currentdict /utf8 known and {
+            utf8 false eq { dup /default_utf8 2 copy known {get /utf8 exch def} {pop pop} ifelse } if
+            utf8 currentdict /assumeeci known and {  % assumeeci applies only under utf8
+                assumeeci (unset) eq { dup /default_assumeeci 2 copy known {get /assumeeci exch def} {pop pop} ifelse } if
+            } if
+        } if
+        pop
+    } { pop } ifelse
 } bind def
 
 %
@@ -1321,6 +1331,7 @@ begin
         inkspread       null eq    { dup /default_inkspread       2 copy known {get /inkspread       exch def} {pop pop} ifelse } if
         griddpi         0 eq       { dup /default_griddpi         2 copy known {get /griddpi         exch def} {pop pop} ifelse } if
         gridfit         false eq   { dup /default_gridfit         2 copy known {get /gridfit         exch def} {pop pop} ifelse } if
+        utf8            false eq   { dup /default_utf8            2 copy known {get /utf8            exch def} {pop pop} ifelse } if
         pop
     } { pop } ifelse
 

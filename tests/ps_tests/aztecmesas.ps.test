@@ -269,3 +269,12 @@
 (0|Mesa) (host=code39 eci=12 dontdraw) /bwipp.eciBadValue er_tmpl
 (0|Mesa) (host=code128 eci=auto dontdraw) /bwipp.eciAutoWithoutUtf8 er_tmpl
 
+%
+% default_utf8 from the global context applies to the host's data as to the
+% supplement's
+%
+/setctx {  % dict => the global context for the rest of the test
+    dup /enabledebug true put dup /enabledontdraw true put
+    /uk.co.terryburton.bwipp.global_ctx exch def
+} def
+{ << /default_utf8 true >> setctx (Gr\303\274\303\237e|Mesa \303\274) (host=code128 dontdraw) aztecmesas /pixs get } (Gr^252^223e|Mesa ^252) (host=code128 parse dontdraw) aztecmesas /pixs get debugIsEqual

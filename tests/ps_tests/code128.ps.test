@@ -255,3 +255,18 @@
 { (^104^033^034^035) (raw utf8 assumeeci=convention dontdraw) code128 /sbs get } (^104^033^034^035) (raw dontdraw) code128 /sbs get debugIsEqual
 { (^104^033^034^035) (raw assumeeci=convention dontdraw) code128 /sbs get } (^104^033^034^035) (raw dontdraw) code128 /sbs get debugIsEqual
 { (^104^033^034^035) (raw utf8 includetext alttext=Gr\303\274 dontdraw) code128 /opt get /utf8 known 1 array astore } [true] isEqual  % The text drawn is still converted
+
+%
+% default_utf8 from the global context converts the text drawn, as utf8 does
+%
+{
+    /uk.co.terryburton.bwipp.global_ctx << /enabledebug true /enabledontdraw true /default_utf8 true >> def
+    gsave 0 0 moveto (A) (includetext alttext=Gr\303\274\303\237e) code128 grestore true
+} true isEqual
+{
+    /uk.co.terryburton.bwipp.global_ctx << /enabledebug true /enabledontdraw true /default_utf8 true >> def
+    gsave { 0 0 moveto (A) (includetext alttext=\342\202\254) code128 } stopped grestore { stop } if
+} /bwipp.fromutf8Unrepresentable isError
+{
+    gsave 0 0 moveto (A) (includetext alttext=\342\202\254) code128 grestore true
+} true isEqual

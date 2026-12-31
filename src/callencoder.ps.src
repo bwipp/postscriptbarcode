@@ -52,14 +52,16 @@ begin
 %  /inputprocessed  The data passed is not the user's data, or a part split
 %                   from it, since the wrapper decoded or built it, so the
 %                   user's input options are removed: parse, parsefnc and
-%                   utf8, and assumeeci where utf8 is given (without utf8, the
+%                   utf8, and assumeeci where utf8 is given or set by
+%                   default_utf8 in the global context (without utf8, the
 %                   inner encoder refuses assumeeci); eci=auto is removed and
-%                   any other eci refused. A wrapper that builds its data from
-%                   the user's under utf8 converts it itself. A wrapper that
-%                   only checks the user's data, even with parse honoured, and
-%                   passes it on unchanged gives no flag. Options for reading
-%                   what the wrapper wrote, such as parsefnc for ^FNC1, go in
-%                   changes.
+%                   any other eci refused. The inner encoder takes no utf8 or
+%                   assumeeci from the global context. A wrapper that builds
+%                   its data from the user's under utf8 converts it itself. A
+%                   wrapper that only checks the user's data, even with parse
+%                   honoured, and passes it on unchanged gives no flag.
+%                   Options for reading what the wrapper wrote, such as
+%                   parsefnc for ^FNC1, go in changes.
 %  /passspec        The wrapper resolved the spec, which can come from an
 %                   application standard that only it knows, and the inner
 %                   encoder draws the whole symbol to it. The inner encoder is
@@ -86,7 +88,7 @@ begin
 /callencoder {
 
     currentdict  % The wrapper's
-    12 dict begin
+    14 dict begin
     {
 
     /wrapper exch def
@@ -111,7 +113,11 @@ begin
 
     /inneropts options dup length changes length add //callencoder.spec length 1 add add dict copy def
     inputprocessed {
-        inneropts /utf8 known { inneropts /assumeeci undef } if
+        inneropts /utf8 known
+        /uk.co.terryburton.bwipp.global_ctx dup where {
+            exch get /default_utf8 2 copy known { get } { pop pop false } ifelse
+        } { pop false } ifelse
+        or { inneropts /assumeeci undef } if
         inneropts /eci known {
             inneropts /eci get (auto) ne {
                 /bwipp.eciWithBuiltData (An ECI cannot be given for data that the encoder builds) //raiseerror exec
@@ -139,6 +145,7 @@ begin
 
     /uk.co.terryburton.bwipp._dontdraw true def
     specresolved passspec or { /uk.co.terryburton.bwipp._specresolved true def } if
+    inputprocessed { /uk.co.terryburton.bwipp._inputprocessed true def } if
     data inneropts inner
     dup /opt options put
 

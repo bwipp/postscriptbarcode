@@ -2148,3 +2148,15 @@
     10 dict begin /uk.co.terryburton.bwipp.report 8 dict def
     (^000) (raw parse eci=000007 dontdraw) datamatrix pop uk.co.terryburton.bwipp.report /eci known end
 } false isEqual
+
+%
+% default_utf8 and default_assumeeci from the global context, which raw
+% codewords leave to the text drawn
+%
+/setctx {  % dict => the global context for the rest of the test
+    dup /enabledebug true put dup /enabledontdraw true put
+    /uk.co.terryburton.bwipp.global_ctx exch def
+} def
+{ << /default_utf8 true >> setctx (Gr\303\274\303\237e) (dontdraw) datamatrix /pixs get } (Gr\374\337e) (dontdraw) datamatrix /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (Gr\303\274\303\237e) (dontdraw) datamatrix /pixs get } (Gr\303\274\303\237e) (utf8 assumeeci=convention dontdraw) datamatrix /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (^065^066) (raw dontdraw) datamatrix /pixs get } (^065^066) (raw dontdraw) datamatrix /pixs get debugIsEqual

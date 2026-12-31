@@ -77,3 +77,13 @@
 {
     (JGB 012100123412345678AB19XY1A 0             Gr\303\274) (type=29 utf8 dontdraw) mailmark /pixs get
 } (JGB 012100123412345678AB19XY1A 0             Gr^252) (type=29 parse dontdraw) mailmark /pixs get debugIsEqual
+
+%
+% default_utf8 and default_assumeeci from the global context
+%
+/setctx {  % dict => the global context for the rest of the test
+    dup /enabledebug true put dup /enabledontdraw true put
+    /uk.co.terryburton.bwipp.global_ctx exch def
+} def
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (JGB 012100123412345678AB19XY1A 0             www.xyz.com/) (type=29 dontdraw) mailmark /pixs get } (JGB 012100123412345678AB19XY1A 0             www.xyz.com/) (type=29 dontdraw) mailmark /pixs get debugIsEqual
+{ << /default_utf8 true >> setctx (JGB 012100123412345678AB19XY1A 0             www.xyz.com/\377) (type=29 dontdraw) mailmark } /bwipp.fromutf8Invalid isError

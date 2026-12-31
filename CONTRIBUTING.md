@@ -526,16 +526,17 @@ again:
 
 - `/inputprocessed`: the data passed is not the user's data, or a part split
   from it, since the wrapper decoded or built it, so the user's input options
-  (`parse`, `parsefnc`, `utf8` and, with `utf8`, `assumeeci`) are removed;
-  `assumeeci` without `utf8` is passed on, so that an inner encoder that
-  takes it refuses it, as it would if called directly. A wrapper that builds
-  its data from the user's and takes `utf8` converts the data itself, as
-  `mailmark` does with `parseinput`; one that does not take `utf8` takes the
-  data as given. A wrapper that only checks or lints the user's data, even
+  (`parse`, `parsefnc`, `utf8` and, with `utf8` given or by `default_utf8`,
+  `assumeeci`) are removed; `assumeeci` without `utf8` is passed on, so that
+  an inner encoder that takes it refuses it, as it would if called directly.
+  A wrapper that builds its data from the user's and takes `utf8` converts
+  the data itself, as `mailmark` does with `parseinput`; one that does not
+  take `utf8` takes the data as given. A wrapper that only checks or lints the user's data, even
   with `parse` honoured, and passes it on unchanged gives no flag, leaving the
   inner encoder to decode and convert the data as the user gave it. Either way
   the data is converted once, and the options that reach the renderer keep
-  `utf8`, so that it converts the text.
+  `utf8`, so that it converts the text. The inner encoder takes no `utf8` or
+  `assumeeci` from `global_ctx`.
 - `/passspec`: the wrapper resolved the spec, possibly from an AST that only
   it knows (see "Wrapper framework" below), and the inner encoder draws the
   whole symbol to it. The wrapper declares the spec options, `width` and
@@ -552,10 +553,11 @@ again:
   mode from `global_ctx`.
 
 `callencoder` sets the markers that the inner encoder finds with `where`,
-`_dontdraw` (return the structure; do not render) and, for either spec flag,
-`_specresolved`, in a dictionary of its own that it closes when the inner
-encoder returns or raises an error. A host program may set `_dontdraw` to
-encode once and render the structure itself; it must not set `_specresolved`.
+`_dontdraw` (return the structure; do not render), for either spec flag,
+`_specresolved`, and for `/inputprocessed`, `_inputprocessed`, in a dictionary
+of its own that it closes when the inner encoder returns or raises an error. A
+host program may set `_dontdraw` to encode once and render the structure
+itself; it must not set `_specresolved` or `_inputprocessed`.
 
 A wrapper that builds a structure of its own puts `/opt options` in it.
 `tests/test_wrappers` holds every wrapper to these rules, and holds
@@ -940,9 +942,13 @@ is not found, `default` silently passes; non-default profiles error.
 - `global_encoder_defaults` — reads `loosespec`, `strictspec`, `propspec` from
   `global_ctx` when local values are false; guarded by `_specresolved` to
   prevent inner encoders from re-reading. `loosespec` implies `strictspec`.
+  In an encoder that declares `utf8`, also reads `default_utf8` when `utf8` is
+  false and, under `utf8`, `default_assumeeci` when `assumeeci` is unset;
+  guarded by `_inputprocessed`. An encoder that declares `utf8` calls it, even
+  a wrapper that takes no spec mode itself.
 - `global_renderer_defaults` — reads `default_barcolor`,
   `default_backgroundcolor`, `default_bordercolor`, `default_inkspread`,
-  `default_griddpi`, `default_gridfit` from `global_ctx`
+  `default_griddpi`, `default_gridfit`, `default_utf8` from `global_ctx`
 - `apply_ast` — fills spec sentinels from AST; returns `true` or
   `/errorname (info) false`
 - `resolve_strictspec` — validates `mag`/`xdim` exclusivity, resolves `xdim`

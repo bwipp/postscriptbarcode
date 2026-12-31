@@ -221,3 +221,13 @@
 { ((01)09521234543213(90)A\303\274) (dontlint utf8 dontdraw) gs1qrcode /pixs get } ((01)09521234543213(90)A\303\274) (dontlint dontdraw) gs1qrcode /pixs get debugIsEqual
 % while the text drawn with it is converted
 { ((01)09521234543213(90)AB) (utf8 dontdraw) gs1qrcode /opt get /utf8 known 1 array astore } [true] isEqual
+
+% assumeeci is dropped for the built data under utf8 from the global context
+% as under utf8 given
+%
+/setctx {  % dict => the global context for the rest of the test
+    dup /enabledebug true put dup /enabledontdraw true put
+    /uk.co.terryburton.bwipp.global_ctx exch def
+} def
+{ << /default_utf8 true >> setctx ((01)09521234543213) (assumeeci=000003 dontdraw) gs1qrcode /pixs get } ((01)09521234543213) (dontdraw) gs1qrcode /pixs get debugIsEqual
+{ << /default_utf8 false >> setctx ((01)09521234543213) (assumeeci=000003 dontdraw) gs1qrcode } /bwipp.assumeeciWithoutUtf8 isError

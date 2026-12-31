@@ -1335,3 +1335,24 @@
     uk.co.terryburton.bwipp.report /eci known
     end
 } false isEqual
+
+%
+% default_utf8 and default_assumeeci from the global context apply where the
+% options do not set utf8 and assumeeci, default_assumeeci only under utf8
+%
+/setctx {  % dict => the global context for the rest of the test
+    dup /enabledebug true put dup /enabledontdraw true put
+    /uk.co.terryburton.bwipp.global_ctx exch def
+} def
+{ << /default_utf8 true >> setctx (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get } (Gr\374\337e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true >> setctx (Gr\374\337e) (dontdraw) qrcode } /bwipp.fromutf8Invalid isError
+{ << /default_utf8 false >> setctx (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get } (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get } (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (\320\226) (dontdraw) qrcode /pixs get } (\320\226) (utf8 assumeeci=convention dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_assumeeci (convention) >> setctx (Gr\303\274\303\237e) (utf8 dontdraw) qrcode /pixs get } (Gr\303\274\303\237e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_assumeeci (convention) >> setctx (Gr\374\337e) (dontdraw) qrcode /pixs get } (Gr\374\337e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (Gr\303\274\303\237e) (assumeeci=000003 dontdraw) qrcode /pixs get } (Gr\374\337e) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (\320\226) (eci=000007 dontdraw) qrcode /pixs get } (\320\226) (utf8 eci=000007 dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (\320\226) (eci=auto dontdraw) qrcode /pixs get } (\320\226) (dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (convention) >> setctx (ABC) (format=micro dontdraw) qrcode /pixs get } (ABC) (format=micro dontdraw) qrcode /pixs get debugIsEqual
+{ << /default_utf8 true /default_assumeeci (000001) >> setctx (A) (dontdraw) qrcode } /bwipp.assumeeciBadValue isError
