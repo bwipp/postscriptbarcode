@@ -2068,6 +2068,10 @@
 
 % Reader initialisation is the Reader Programming codeword at the start, as ^PROG
 { (ABC123) (readerinit dontdraw) datamatrix /pixs get } (^PROGABC123) (parsefnc dontdraw) datamatrix /pixs get isEqual
+
+% Reader Programming stays the first codeword ahead of ECIs that lead the data
+{ (^ECI000026^PROGABC123) (parsefnc dontdraw) datamatrix /pixs get } (^PROG^ECI000026ABC123) (parsefnc dontdraw) datamatrix /pixs get isEqual
+{ (^ECI000026^PROGABC) (parsefnc debugcws) datamatrix } [ 234 241 27 66 67 68 129 56 ] debugIsEqual  % PROG, ECI 000026, ABC, PAD PAD
 % Reader Programming is the first codeword, ahead of a latch to C40 (expected from an independent implementation)
 { (ABCDEFGHIJKL) (readerinit dontdraw) datamatrix /pixs get } [
     1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0

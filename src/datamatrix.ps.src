@@ -678,6 +678,15 @@ begin
         } if
 
         %
+        % Reader programming is the first codeword, ahead of any ECIs that lead the data
+        %
+        /i 0 def
+        { i msglen ge { exit } if msg i get -1000000 gt { exit } if /i i 1 add def } loop
+        i 0 gt i msglen lt and { msg i get //datamatrix.prog eq } { false } ifelse {
+            /msg [ //datamatrix.prog msg 0 i getinterval aload pop msg i 1 add msglen i sub 1 sub getinterval aload pop ] def
+        } if
+
+        %
         % Reader programming is the first codeword, the position that FNC1 in first or second
         % position would contend for
         %
