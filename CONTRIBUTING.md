@@ -529,7 +529,8 @@ again:
   (`parse`, `parsefnc`, `utf8` and, with `utf8` given or by `default_utf8`,
   `assumeeci`) are removed; `assumeeci` without `utf8` is passed on, so that
   an inner encoder that takes it refuses it, as it would if called directly.
-  A wrapper that builds its data from the user's and takes `utf8` converts
+  `eci` is removed too: `eci=auto` is dropped, and an ECI number is refused
+  (`bwipp.eciWithBuiltData`). A wrapper that builds its data from the user's and takes `utf8` converts
   the data itself, as `mailmark` does with `parseinput`; one that does not
   take `utf8` takes the data as given. A wrapper that only checks or lints the user's data, even
   with `parse` honoured, and passes it on unchanged gives no flag, leaving the
@@ -678,6 +679,47 @@ The tables of the one-byte character sets and of GB 2312 are written by
 `contrib/development/build-eci-tables.py` from Python's codecs, between the
 comment lines that it names; ASCII and the C1 controls, U+0080 to U+009F, are
 left out of them. Rerun it and replace those lines to change a table.
+
+### Character Sets and ECIs (`utf8`, `assumeeci`, `eci`)
+
+The host reads the bytes of the message in the symbology's default character
+set, until an ECI in the symbol names another. The three options decide which
+character set the bytes of text given in UTF-8 are in and which ECI, if any,
+declares it. `parseinput` applies them, from keys that the encoder passes with
+the options:
+
+- `ecicapable` - The symbology takes ECIs, so a typed `^ECInnnnnn` (with `parsefnc`) is read as one
+- `defaulteci` - The ECI of the symbology's default character set, 3 (ISO/IEC 8859-1) unless given
+- `conventioneci` - The character set that the symbology's data is in by convention, where that differs from the standard's default: 26 (UTF-8) for the QR Code family
+- `autoecis` - Further ECIs that `eci=auto` may choose for the symbology, after `parseinput.autoorder`: 29 (GB 2312) for Han Xin Code, whose Chinese modes compact it
+
+Under `utf8`, each run of literal text is converted by `fromutf8` to the
+character set in force: the default, the one that `assumeeci` names, or that of
+the ECI before it. A `^NNN` escape is a byte and is never converted, and a
+typed `^ECInnnnnn` changes the character set in force for the text after it.
+
+- `assumeeci=convention|nnnnnn` needs `utf8`. It names the character set that
+  the host is taken to assume, without an ECI in the symbol: `convention` is
+  the encoder's `conventioneci`, else the default. Where the data holds text
+  beyond ASCII in a set other than the default, the encoder reports the ECI as
+  `assumeeci`.
+- `eci=nnnnnn|auto` decides for the text before the first typed `^ECI` only,
+  and writes its ECI at the start of the message. `eci=auto` needs `utf8`: it
+  writes no ECI where the character set in force holds that text, and
+  otherwise the first ECI whose set holds all of it, of
+  `parseinput.autoorder`, then the encoder's `autoecis`, then 26. The order
+  takes, for each script, the part of ISO/IEC 8859 before the Windows code
+  page; CP437 (ECI 2) is never chosen.
+
+The global context keys `default_utf8` and `default_assumeeci` set `utf8` and
+`assumeeci` for every encoder (`render.global_encoder_defaults`), the second
+only under `utf8`; an inner encoder called with `/inputprocessed` takes
+neither. The renderer converts the text groups that it draws to ISO/IEC 8859-1
+under `utf8`, whatever the data's character set.
+
+A wrapper that builds its data refuses `eci=nnnnnn` and drops `eci=auto` (see
+"Calling an Inner Encoder"), and Micro QR Code, which carries no ECI, refuses
+one (`bwipp.qrcodeMicroNoECI`).
 
 ### Error Handling (`raiseerror.ps.src`)
 
