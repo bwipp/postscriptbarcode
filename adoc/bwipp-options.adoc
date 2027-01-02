@@ -71,11 +71,11 @@ A reader decodes the symbol and transmits the message to the host according to t
 * Flag characters are signalled by the symbology identifier, a prefix such as `++]++C1` that the reader transmits before the data. For example, FNC1 in first position indicates GS1 data and FNC1 in second position indicates data in a format identified by an AIM application indicator. A symbol containing FNC3 programs the reader, which transmits nothing.
 * Formatting characters change the transmitted data. For example, FNC1 as a field separator is transmitted as GS (ASCII 29), FNC4 in Code 128 raises the value of the next data character by 128, and a macro character in Data Matrix wraps the message in a header and trailer.
 
-Without ECIs, the reader transmits in the Basic Channel: the data characters as bytes, which the receiving application interprets according to the default interpretation of the symbology, usually ISO/IEC 8859-1, which each symbology page states.
+Without ECIs, the reader transmits in the Basic Channel: the data characters as bytes, which the host interprets according to the default interpretation of the symbology, usually ISO/IEC 8859-1, which each symbology page states.
 
-An ECI changes the interpretation of the data characters that follow it. A reader transmits a symbol containing an ECI in the Extended Channel: the symbology identifier signals its use, each ECI is transmitted as a backslash followed by its six-digit number, e.g. `++\++000026`, and each backslash among the data characters is transmitted doubled. The receiving application must reverse this escaping to recover the data and the interpretation of each part of it. Readers that are not enabled to transmit symbology identifiers do not transmit such symbols.
+An ECI changes the interpretation of the data characters that follow it. A reader transmits a symbol containing an ECI in the Extended Channel: the symbology identifier signals its use, each ECI is transmitted as a backslash followed by its six-digit number, e.g. `++\++000026`, and each backslash among the data characters is transmitted doubled. The host must reverse this escaping to recover the data and the interpretation of each part of it. Readers that are not enabled to transmit symbology identifiers do not transmit such symbols.
 
-The encoder does not convert between character encodings. The data characters must be the bytes of the message in the encoding of its interpretation: the default interpretation, the interpretation of an ECI, such as UTF-8 for `^ECI000026`, or one that an application standard requires.
+The data characters are the bytes of the message in the encoding of its interpretation: the default interpretation, the interpretation of an ECI, such as UTF-8 for `^ECI000026`, or one that an application standard requires. Text typed in UTF-8 can be converted to those bytes, and an ECI written, with the options described in <<_text_and_character_sets,Text and character sets>>.
 
 ==== parse
 
@@ -201,6 +201,213 @@ Encoder: code128
 
 image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTc2IiBoZWlnaHQ9IjgwIiB2aWV3Qm94PSIwIDAgMTc2IDgwIj4KPGRlZnM+CjxnPgo8ZyBpZD0iZ2x5cGgtMC0wIj4KPHBhdGggZD0iTSAwLjU5Mzc1IC01LjYyNSBMIDAuNDM3NSAtMy4yNjU2MjUgTCAwLjkwNjI1IC0zLjIwMzEyNSBMIDEuMDQ2ODc1IC01LjE1NjI1IEwgMi43NSAtNS4xNTYyNSBMIDIuNzUgLTAuNDY4NzUgTCAxLjU0Njg3NSAtMC40Njg3NSBMIDEuNTQ2ODc1IDAgTCA0LjQ1MzEyNSAwIEwgNC40NTMxMjUgLTAuNDY4NzUgTCAzLjI1IC0wLjQ2ODc1IEwgMy4yNSAtNS4xNTYyNSBMIDQuOTUzMTI1IC01LjE1NjI1IEwgNS4wOTM3NSAtMy4yMDMxMjUgTCA1LjU2MjUgLTMuMjY1NjI1IEwgNS40MDYyNSAtNS42MjUgWiBNIDAuNTkzNzUgLTUuNjI1ICIvPgo8L2c+CjxnIGlkPSJnbHlwaC0wLTEiPgo8cGF0aCBkPSJNIDEuMDQ2ODc1IC01LjMyODEyNSBMIDEuMjM0Mzc1IC00Ljg5MDYyNSBMIDIuODQzNzUgLTUuNjI1IEwgMi44NDM3NSAtMC40Njg3NSBMIDEuMDkzNzUgLTAuNDY4NzUgTCAxLjA5Mzc1IDAgTCA1LjA0Njg3NSAwIEwgNS4wNDY4NzUgLTAuNDY4NzUgTCAzLjM0Mzc1IC0wLjQ2ODc1IEwgMy4zNDM3NSAtNi4yMDMxMjUgTCAzLjAxNTYyNSAtNi4yMDMxMjUgWiBNIDEuMDQ2ODc1IC01LjMyODEyNSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMC0yIj4KPHBhdGggZD0iTSA0LjI1IC0xLjQ1MzEyNSBMIDQuMjUgLTAuNDY4NzUgTCAxLjQ4NDM3NSAtMC40Njg3NSBMIDEuNDg0Mzc1IC0wLjQ4NDM3NSBDIDIuODI4MTI1IC0xLjU2MjUgNC4wNjI1IC0yLjczNDM3NSA0LjM5MDYyNSAtMy4yNSBDIDQuNjI1IC0zLjYyNSA0LjczNDM3NSAtMy45Mzc1IDQuNzM0Mzc1IC00LjM1OTM3NSBDIDQuNzM0Mzc1IC01LjQ4NDM3NSAzLjc2NTYyNSAtNi4yMDMxMjUgMi44MjgxMjUgLTYuMjAzMTI1IEMgMi42NzE4NzUgLTYuMjAzMTI1IDEuNzY1NjI1IC02LjIwMzEyNSAxLjAxNTYyNSAtNS4zMTI1IEwgMS4wMTU2MjUgLTQuNjcxODc1IEwgMS41NDY4NzUgLTQuNjcxODc1IEMgMS40ODQzNzUgLTUuNDg0Mzc1IDIuNDM3NSAtNS43MDMxMjUgMi44MTI1IC01LjcwMzEyNSBDIDMuMzEyNSAtNS43MDMxMjUgNC4xODc1IC01LjMyODEyNSA0LjE4NzUgLTQuMzc1IEMgNC4xODc1IC0zLjkyMTg3NSA0LjA3ODEyNSAtMy41NjI1IDMuNTkzNzUgLTMuMDc4MTI1IEMgMi43OTY4NzUgLTIuMjY1NjI1IDEuMjUgLTAuOTA2MjUgMC44MTI1IC0wLjUzMTI1IEwgMC44MTI1IDAgTCA0LjcxODc1IDAgTCA0LjcxODc1IC0xLjQ1MzEyNSBaIE0gNC4yNSAtMS40NTMxMjUgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTAtMyI+CjxwYXRoIGQ9Ik0gMC44NDM3NSAtMC4zNDM3NSBDIDEuNjU2MjUgLTAuMDE1NjI1IDIuMDQ2ODc1IDAuMTQwNjI1IDIuNjU2MjUgMC4xNDA2MjUgQyAzLjc4MTI1IDAuMTQwNjI1IDQuNjcxODc1IC0wLjU3ODEyNSA0LjY3MTg3NSAtMS43MDMxMjUgQyA0LjY3MTg3NSAtMi42NDA2MjUgNC4wMTU2MjUgLTMuMTI1IDMuNTkzNzUgLTMuMjk2ODc1IEMgMy43NjU2MjUgLTMuNDA2MjUgNC4zNTkzNzUgLTMuNzY1NjI1IDQuMzU5Mzc1IC00LjY1NjI1IEMgNC4zNTkzNzUgLTUuNjQwNjI1IDMuNTE1NjI1IC02LjIwMzEyNSAyLjY1NjI1IC02LjIwMzEyNSBDIDIuMDE1NjI1IC02LjIwMzEyNSAxLjUxNTYyNSAtNS45MDYyNSAwLjk1MzEyNSAtNS41NDY4NzUgTCAxLjIwMzEyNSAtNS4xNTYyNSBMIDEuMzkwNjI1IC01LjI2NTYyNSBDIDEuNzAzMTI1IC01LjQ1MzEyNSAyLjEyNSAtNS43MzQzNzUgMi42NTYyNSAtNS43MzQzNzUgQyAzLjMxMjUgLTUuNzM0Mzc1IDMuODQzNzUgLTUuMzEyNSAzLjg0Mzc1IC00LjY1NjI1IEMgMy44NDM3NSAtNC4yNjU2MjUgMy42NTYyNSAtMy44OTA2MjUgMy4zMTI1IC0zLjY3MTg3NSBDIDMuMDE1NjI1IC0zLjQ2ODc1IDIuNjU2MjUgLTMuNDUzMTI1IDIuMzU5Mzc1IC0zLjQ1MzEyNSBMIDIuMzU5Mzc1IC0yLjk4NDM3NSBDIDIuNjg3NSAtMy4wMTU2MjUgMi45ODQzNzUgLTMuMDE1NjI1IDMuMzI4MTI1IC0yLjkwNjI1IEMgMy40MDYyNSAtMi44NzUgNC4xNTYyNSAtMi42MjUgNC4xNTYyNSAtMS42ODc1IEMgNC4xNTYyNSAtMC43OTY4NzUgMy40MjE4NzUgLTAuMzI4MTI1IDIuNjg3NSAtMC4zMjgxMjUgQyAyLjEyNSAtMC4zMjgxMjUgMS41MzEyNSAtMC41NDY4NzUgMS4wMzEyNSAtMC43OTY4NzUgWiBNIDAuODQzNzUgLTAuMzQzNzUgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTAtNCI+CjxwYXRoIGQ9Ik0gMy45MDYyNSAtNi4yMDMxMjUgTCAzLjIxODc1IC02LjIwMzEyNSBMIDAuNzM0Mzc1IC0yLjA0Njg3NSBMIDAuNzM0Mzc1IC0xLjQ1MzEyNSBMIDMuNDIxODc1IC0xLjQ1MzEyNSBMIDMuNDIxODc1IC0wLjQ2ODc1IEwgMi4wNjI1IC0wLjQ2ODc1IEwgMi4wNjI1IDAgTCA0Ljc5Njg3NSAwIEwgNC43OTY4NzUgLTAuNDY4NzUgTCAzLjkwNjI1IC0wLjQ2ODc1IEwgMy45MDYyNSAtMS40NTMxMjUgTCA0Ljc5Njg3NSAtMS40NTMxMjUgTCA0Ljc5Njg3NSAtMS45Mzc1IEwgMy45MDYyNSAtMS45Mzc1IFogTSAxLjIzNDM3NSAtMS45Mzc1IEwgMy40MDYyNSAtNS42MjUgTCAzLjQyMTg3NSAtNS42MjUgTCAzLjQyMTg3NSAtMS45Mzc1IFogTSAxLjIzNDM3NSAtMS45Mzc1ICIvPgo8L2c+CjxnIGlkPSJnbHlwaC0wLTUiPgo8cGF0aCBkPSJNIDEuMjY1NjI1IC02LjA2MjUgTCAxLjI2NTYyNSAtMy4wMzEyNSBMIDEuNTE1NjI1IC0yLjg5MDYyNSBDIDEuOTIxODc1IC0zLjIwMzEyNSAyLjMyODEyNSAtMy4zNzUgMi44NDM3NSAtMy4zNzUgQyAzLjc5Njg3NSAtMy4zNzUgNC4zNDM3NSAtMi42NzE4NzUgNC4zNDM3NSAtMS44NTkzNzUgQyA0LjM0Mzc1IC0xLjAxNTYyNSAzLjg0Mzc1IC0wLjM1OTM3NSAyLjc1IC0wLjM1OTM3NSBDIDIuMDQ2ODc1IC0wLjM1OTM3NSAxLjQwNjI1IC0wLjYyNSAxLjA5Mzc1IC0wLjc2NTYyNSBMIDAuOTA2MjUgLTAuMzEyNSBDIDEuNTkzNzUgLTAuMDQ2ODc1IDIuMDc4MTI1IDAuMTQwNjI1IDIuNzk2ODc1IDAuMTQwNjI1IEMgNC40MDYyNSAwLjE0MDYyNSA0Ljg5MDYyNSAtMS4wNzgxMjUgNC44OTA2MjUgLTEuODc1IEMgNC44OTA2MjUgLTIuOTUzMTI1IDQuMTI1IC0zLjg0Mzc1IDIuOTIxODc1IC0zLjg0Mzc1IEMgMi4zOTA2MjUgLTMuODQzNzUgMi4wMTU2MjUgLTMuNjg3NSAxLjcwMzEyNSAtMy41NjI1IEwgMS43MDMxMjUgLTUuNTc4MTI1IEwgNC41OTM3NSAtNS41NzgxMjUgTCA0LjU5Mzc1IC02LjA2MjUgWiBNIDEuMjY1NjI1IC02LjA2MjUgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTAtNiI+CjwvZz4KPGcgaWQ9ImdseXBoLTAtNyI+CjxwYXRoIGQ9Ik0gMS4xMjUgLTUuNjI1IEwgMS4xMjUgLTUuMTU2MjUgTCAyLjU2MjUgLTUuMTU2MjUgTCAwLjYyNSAtMC40Njg3NSBMIDAuMDkzNzUgLTAuNDY4NzUgTCAwLjA5Mzc1IDAgTCAyLjE1NjI1IDAgTCAyLjE1NjI1IC0wLjQ2ODc1IEwgMS4xMjUgLTAuNDY4NzUgTCAxLjY4NzUgLTEuODU5Mzc1IEwgNC4yOTY4NzUgLTEuODU5Mzc1IEwgNC44NzUgLTAuNDY4NzUgTCAzLjg0Mzc1IC0wLjQ2ODc1IEwgMy44NDM3NSAwIEwgNS45MDYyNSAwIEwgNS45MDYyNSAtMC40Njg3NSBMIDUuMzkwNjI1IC0wLjQ2ODc1IEwgMy4yODEyNSAtNS42MjUgWiBNIDQuMTI1IC0yLjI5Njg3NSBMIDEuODc1IC0yLjI5Njg3NSBMIDMgLTUuMDQ2ODc1IFogTSA0LjEyNSAtMi4yOTY4NzUgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTAtOCI+CjxwYXRoIGQ9Ik0gMC40NTMxMjUgLTUuNjI1IEwgMC40NTMxMjUgLTUuMTU2MjUgTCAxLjI4MTI1IC01LjE1NjI1IEwgMS4yODEyNSAtMC40Njg3NSBMIDAuNDUzMTI1IC0wLjQ2ODc1IEwgMC40NTMxMjUgMCBMIDMuMDkzNzUgMCBDIDMuOTg0Mzc1IDAgNC4yOTY4NzUgLTAuMDQ2ODc1IDQuNzM0Mzc1IC0wLjI4MTI1IEMgNS4xNTYyNSAtMC41IDUuNDM3NSAtMC45ODQzNzUgNS40Mzc1IC0xLjU0Njg3NSBDIDUuNDM3NSAtMi4yNjU2MjUgNSAtMi43MzQzNzUgNC4yOTY4NzUgLTIuOTM3NSBDIDQuNTYyNSAtMy4wNzgxMjUgNS4wOTM3NSAtMy40NTMxMjUgNS4wOTM3NSAtNC4xODc1IEMgNS4wOTM3NSAtNC42MDkzNzUgNC45MDYyNSAtNC45NTMxMjUgNC42MjUgLTUuMjAzMTI1IEMgNC4zNDM3NSAtNS40NTMxMjUgMy45NTMxMjUgLTUuNjI1IDMuMTg3NSAtNS42MjUgWiBNIDMuMTU2MjUgLTUuMTU2MjUgQyAzLjM3NSAtNS4xNTYyNSA0LjU2MjUgLTUuMTU2MjUgNC41NjI1IC00LjIwMzEyNSBDIDQuNTYyNSAtMy44OTA2MjUgNC40Mzc1IC0zLjE1NjI1IDMuMTA5Mzc1IC0zLjE1NjI1IEwgMS43ODEyNSAtMy4xNTYyNSBMIDEuNzgxMjUgLTUuMTU2MjUgWiBNIDMuMDMxMjUgLTIuNjg3NSBDIDQuMTA5Mzc1IC0yLjY4NzUgNC45MjE4NzUgLTIuMzc1IDQuOTIxODc1IC0xLjU0Njg3NSBDIDQuOTIxODc1IC0wLjQ2ODc1IDMuNzgxMjUgLTAuNDY4NzUgMy4wNjI1IC0wLjQ2ODc1IEwgMS43ODEyNSAtMC40Njg3NSBMIDEuNzgxMjUgLTIuNjg3NSBaIE0gMy4wMzEyNSAtMi42ODc1ICIvPgo8L2c+CjxnIGlkPSJnbHlwaC0wLTkiPgo8cGF0aCBkPSJNIDUuNjA5Mzc1IC0xLjM0Mzc1IEMgNC45NTMxMjUgLTAuNzgxMjUgNC4yNSAtMC4zMjgxMjUgMy4zNDM3NSAtMC4zMjgxMjUgQyAxLjYyNSAtMC4zMjgxMjUgMS4xODc1IC0xLjg5MDYyNSAxLjE4NzUgLTIuODkwNjI1IEMgMS4xODc1IC00LjIwMzEyNSAxLjk4NDM3NSAtNS4yOTY4NzUgMy4yOTY4NzUgLTUuMjk2ODc1IEMgNC4wMzEyNSAtNS4yOTY4NzUgNC40MDYyNSAtNC45ODQzNzUgNC41OTM3NSAtNC43MDMxMjUgQyA0LjgxMjUgLTQuMzc1IDQuODc1IC0zLjk4NDM3NSA0LjkyMTg3NSAtMy43NSBMIDUuMzkwNjI1IC0zLjgyODEyNSBDIDUuMzEyNSAtNC4zNTkzNzUgNS4yNjU2MjUgLTQuOTIxODc1IDUuMjk2ODc1IC01LjczNDM3NSBMIDQuOTIxODc1IC01LjczNDM3NSBDIDQuOTA2MjUgLTUuNTYyNSA0Ljg1OTM3NSAtNS4yNjU2MjUgNC43NjU2MjUgLTUuMjY1NjI1IEMgNC43NSAtNS4yNjU2MjUgNC43MzQzNzUgLTUuMjY1NjI1IDQuNTkzNzUgLTUuMzc1IEMgNC41MTU2MjUgLTUuNDM3NSA0LjEyNSAtNS43OTY4NzUgMy4zMTI1IC01Ljc5Njg3NSBDIDEuNzk2ODc1IC01Ljc5Njg3NSAwLjY0MDYyNSAtNC42MjUgMC42NDA2MjUgLTIuODc1IEMgMC42NDA2MjUgLTEuMjUgMS41NzgxMjUgMC4xNzE4NzUgMy4zNDM3NSAwLjE3MTg3NSBDIDMuNzUgMC4xNzE4NzUgNC44MTI1IDAuMDc4MTI1IDUuOTM3NSAtMC45ODQzNzUgWiBNIDUuNjA5Mzc1IC0xLjM0Mzc1ICIvPgo8L2c+CjwvZz4KPC9kZWZzPgo8cmVjdCB4PSItMTcuNiIgeT0iLTgiIHdpZHRoPSIyMTEuMiIgaGVpZ2h0PSI5NiIgZmlsbD0icmdiKDEwMCUsIDEwMCUsIDEwMCUpIiBmaWxsLW9wYWNpdHk9IjEiLz4KPHBhdGggZmlsbC1ydWxlPSJub256ZXJvIiBmaWxsPSJyZ2IoMTAwJSwgMTAwJSwgMTAwJSkiIGZpbGwtb3BhY2l0eT0iMSIgZD0iTSAwIDcyIEwgMTc2IDcyIEwgMTc2IDAgTCAwIDAgWiBNIDAgNzIgIi8+CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDAlLCAwJSwgMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMTAuMDc0MjE5IDAgTCAxMS45MjU3ODEgMCBMIDExLjkyNTc4MSA3MiBMIDEwLjA3NDIxOSA3MiBaIE0gMTMuMDc0MjE5IDAgTCAxMy45MjU3ODEgMCBMIDEzLjkyNTc4MSA3MiBMIDEzLjA3NDIxOSA3MiBaIE0gMTYuMDc0MjE5IDAgTCAxNi45MjU3ODEgMCBMIDE2LjkyNTc4MSA3MiBMIDE2LjA3NDIxOSA3MiBaIE0gMjEuMDc0MjE5IDAgTCAyMi45MjU3ODEgMCBMIDIyLjkyNTc4MSA3MiBMIDIxLjA3NDIxOSA3MiBaIE0gMjQuMDc0MjE5IDAgTCAyNi45MjU3ODEgMCBMIDI2LjkyNTc4MSA3MiBMIDI0LjA3NDIxOSA3MiBaIE0gMzAuMDc0MjE5IDAgTCAzMC45MjU3ODEgMCBMIDMwLjkyNTc4MSA3MiBMIDMwLjA3NDIxOSA3MiBaIE0gMzIuMDc0MjE5IDAgTCAzNS45MjU3ODEgMCBMIDM1LjkyNTc4MSA3MiBMIDMyLjA3NDIxOSA3MiBaIE0gMzcuMDc0MjE5IDAgTCAzNy45MjU3ODEgMCBMIDM3LjkyNTc4MSA3MiBMIDM3LjA3NDIxOSA3MiBaIE0gMzkuMDc0MjE5IDAgTCA0MS45MjU3ODEgMCBMIDQxLjkyNTc4MSA3MiBMIDM5LjA3NDIxOSA3MiBaIE0gNDMuMDc0MjE5IDAgTCA0My45MjU3ODEgMCBMIDQzLjkyNTc4MSA3MiBMIDQzLjA3NDIxOSA3MiBaIE0gNDUuMDc0MjE5IDAgTCA0Ny45MjU3ODEgMCBMIDQ3LjkyNTc4MSA3MiBMIDQ1LjA3NDIxOSA3MiBaIE0gNDkuMDc0MjE5IDAgTCA1Mi45MjU3ODEgMCBMIDUyLjkyNTc4MSA3MiBMIDQ5LjA3NDIxOSA3MiBaIE0gNTQuMDc0MjE5IDAgTCA1NC45MjU3ODEgMCBMIDU0LjkyNTc4MSA3MiBMIDU0LjA3NDIxOSA3MiBaIE0gNTYuMDc0MjE5IDAgTCA1Ny45MjU3ODEgMCBMIDU3LjkyNTc4MSA3MiBMIDU2LjA3NDIxOSA3MiBaIE0gNjAuMDc0MjE5IDAgTCA2Mi45MjU3ODEgMCBMIDYyLjkyNTc4MSA3MiBMIDYwLjA3NDIxOSA3MiBaIE0gNjUuMDc0MjE5IDAgTCA2NS45MjU3ODEgMCBMIDY1LjkyNTc4MSA3MiBMIDY1LjA3NDIxOSA3MiBaIE0gNjkuMDc0MjE5IDAgTCA2OS45MjU3ODEgMCBMIDY5LjkyNTc4MSA3MiBMIDY5LjA3NDIxOSA3MiBaIE0gNzEuMDc0MjE5IDAgTCA3Mi45MjU3ODEgMCBMIDcyLjkyNTc4MSA3MiBMIDcxLjA3NDIxOSA3MiBaIE0gNzYuMDc0MjE5IDAgTCA3Ni45MjU3ODEgMCBMIDc2LjkyNTc4MSA3MiBMIDc2LjA3NDIxOSA3MiBaIE0gNzguMDc0MjE5IDAgTCA4MS45MjU3ODEgMCBMIDgxLjkyNTc4MSA3MiBMIDc4LjA3NDIxOSA3MiBaIE0gODMuMDc0MjE5IDAgTCA4NS45MjU3ODEgMCBMIDg1LjkyNTc4MSA3MiBMIDgzLjA3NDIxOSA3MiBaIE0gODcuMDc0MjE5IDAgTCA4OC45MjU3ODEgMCBMIDg4LjkyNTc4MSA3MiBMIDg3LjA3NDIxOSA3MiBaIE0gOTAuMDc0MjE5IDAgTCA5Mi45MjU3ODEgMCBMIDkyLjkyNTc4MSA3MiBMIDkwLjA3NDIxOSA3MiBaIE0gOTUuMDc0MjE5IDAgTCA5NS45MjU3ODEgMCBMIDk1LjkyNTc4MSA3MiBMIDk1LjA3NDIxOSA3MiBaIE0gOTguMDc0MjE5IDAgTCAxMDEuOTI1NzgxIDAgTCAxMDEuOTI1NzgxIDcyIEwgOTguMDc0MjE5IDcyIFogTSAxMDMuMDc0MjE5IDAgTCAxMDMuOTI1NzgxIDAgTCAxMDMuOTI1NzgxIDcyIEwgMTAzLjA3NDIxOSA3MiBaIE0gMTA1LjA3NDIxOSAwIEwgMTA3LjkyNTc4MSAwIEwgMTA3LjkyNTc4MSA3MiBMIDEwNS4wNzQyMTkgNzIgWiBNIDEwOS4wNzQyMTkgMCBMIDEwOS45MjU3ODEgMCBMIDEwOS45MjU3ODEgNzIgTCAxMDkuMDc0MjE5IDcyIFogTSAxMTEuMDc0MjE5IDAgTCAxMTEuOTI1NzgxIDAgTCAxMTEuOTI1NzgxIDcyIEwgMTExLjA3NDIxOSA3MiBaIE0gMTE1LjA3NDIxOSAwIEwgMTE2LjkyNTc4MSAwIEwgMTE2LjkyNTc4MSA3MiBMIDExNS4wNzQyMTkgNzIgWiBNIDEyMC4wNzQyMTkgMCBMIDEyMC45MjU3ODEgMCBMIDEyMC45MjU3ODEgNzIgTCAxMjAuMDc0MjE5IDcyIFogTSAxMjQuMDc0MjE5IDAgTCAxMjQuOTI1NzgxIDAgTCAxMjQuOTI1NzgxIDcyIEwgMTI0LjA3NDIxOSA3MiBaIE0gMTI2LjA3NDIxOSAwIEwgMTI3LjkyNTc4MSAwIEwgMTI3LjkyNTc4MSA3MiBMIDEyNi4wNzQyMTkgNzIgWiBNIDEzMS4wNzQyMTkgMCBMIDEzMS45MjU3ODEgMCBMIDEzMS45MjU3ODEgNzIgTCAxMzEuMDc0MjE5IDcyIFogTSAxMzUuMDc0MjE5IDAgTCAxMzUuOTI1NzgxIDAgTCAxMzUuOTI1NzgxIDcyIEwgMTM1LjA3NDIxOSA3MiBaIE0gMTM5LjA3NDIxOSAwIEwgMTQwLjkyNTc4MSAwIEwgMTQwLjkyNTc4MSA3MiBMIDEzOS4wNzQyMTkgNzIgWiBNIDE0Mi4wNzQyMTkgMCBMIDE0My45MjU3ODEgMCBMIDE0My45MjU3ODEgNzIgTCAxNDIuMDc0MjE5IDcyIFogTSAxNDYuMDc0MjE5IDAgTCAxNDYuOTI1NzgxIDAgTCAxNDYuOTI1NzgxIDcyIEwgMTQ2LjA3NDIxOSA3MiBaIE0gMTUxLjA3NDIxOSAwIEwgMTUxLjkyNTc4MSAwIEwgMTUxLjkyNTc4MSA3MiBMIDE1MS4wNzQyMTkgNzIgWiBNIDE1My4wNzQyMTkgMCBMIDE1NC45MjU3ODEgMCBMIDE1NC45MjU3ODEgNzIgTCAxNTMuMDc0MjE5IDcyIFogTSAxNTguMDc0MjE5IDAgTCAxNjAuOTI1NzgxIDAgTCAxNjAuOTI1NzgxIDcyIEwgMTU4LjA3NDIxOSA3MiBaIE0gMTYyLjA3NDIxOSAwIEwgMTYyLjkyNTc4MSAwIEwgMTYyLjkyNTc4MSA3MiBMIDE2Mi4wNzQyMTkgNzIgWiBNIDE2NC4wNzQyMTkgMCBMIDE2NS45MjU3ODEgMCBMIDE2NS45MjU3ODEgNzIgTCAxNjQuMDc0MjE5IDcyIFogTSAxNjQuMDc0MjE5IDAgIi8+CjxnIGZpbGw9InJnYigwJSwgMCUsIDAlKSIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC0wIiB4PSI1OCIgeT0iNzkuMTU3ODEyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtMSIgeD0iNjQiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTIiIHg9IjcwIiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC0zIiB4PSI3NiIgeT0iNzkuMTU3ODEyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtNCIgeD0iODIiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTUiIHg9Ijg4IiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC02IiB4PSI5NCIgeT0iNzkuMTU3ODEyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtNyIgeD0iMTAwIiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC04IiB4PSIxMDYiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTkiIHg9IjExMiIgeT0iNzkuMTU3ODEyIi8+CjwvZz4KPC9zdmc+Cg==[data:image/svg{plus}xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTc2IiBoZWlnaHQ9IjgwIiB2aWV3Qm94PSIwIDAgMTc2IDgwIj4KPGRlZnM{plus}CjxnPgo8ZyBpZD0iZ2x5cGgtMC0wIj4KPHBhdGggZD0iTSAwLjU5Mzc1IC01LjYyNSBMIDAuNDM3NSAtMy4yNjU2MjUgTCAwLjkwNjI1IC0zLjIwMzEyNSBMIDEuMDQ2ODc1IC01LjE1NjI1IEwgMi43NSAtNS4xNTYyNSBMIDIuNzUgLTAuNDY4NzUgTCAxLjU0Njg3NSAtMC40Njg3NSBMIDEuNTQ2ODc1IDAgTCA0LjQ1MzEyNSAwIEwgNC40NTMxMjUgLTAuNDY4NzUgTCAzLjI1IC0wLjQ2ODc1IEwgMy4yNSAtNS4xNTYyNSBMIDQuOTUzMTI1IC01LjE1NjI1IEwgNS4wOTM3NSAtMy4yMDMxMjUgTCA1LjU2MjUgLTMuMjY1NjI1IEwgNS40MDYyNSAtNS42MjUgWiBNIDAuNTkzNzUgLTUuNjI1ICIvPgo8L2c{plus}CjxnIGlkPSJnbHlwaC0wLTEiPgo8cGF0aCBkPSJNIDEuMDQ2ODc1IC01LjMyODEyNSBMIDEuMjM0Mzc1IC00Ljg5MDYyNSBMIDIuODQzNzUgLTUuNjI1IEwgMi44NDM3NSAtMC40Njg3NSBMIDEuMDkzNzUgLTAuNDY4NzUgTCAxLjA5Mzc1IDAgTCA1LjA0Njg3NSAwIEwgNS4wNDY4NzUgLTAuNDY4NzUgTCAzLjM0Mzc1IC0wLjQ2ODc1IEwgMy4zNDM3NSAtNi4yMDMxMjUgTCAzLjAxNTYyNSAtNi4yMDMxMjUgWiBNIDEuMDQ2ODc1IC01LjMyODEyNSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMC0yIj4KPHBhdGggZD0iTSA0LjI1IC0xLjQ1MzEyNSBMIDQuMjUgLTAuNDY4NzUgTCAxLjQ4NDM3NSAtMC40Njg3NSBMIDEuNDg0Mzc1IC0wLjQ4NDM3NSBDIDIuODI4MTI1IC0xLjU2MjUgNC4wNjI1IC0yLjczNDM3NSA0LjM5MDYyNSAtMy4yNSBDIDQuNjI1IC0zLjYyNSA0LjczNDM3NSAtMy45Mzc1IDQuNzM0Mzc1IC00LjM1OTM3NSBDIDQuNzM0Mzc1IC01LjQ4NDM3NSAzLjc2NTYyNSAtNi4yMDMxMjUgMi44MjgxMjUgLTYuMjAzMTI1IEMgMi42NzE4NzUgLTYuMjAzMTI1IDEuNzY1NjI1IC02LjIwMzEyNSAxLjAxNTYyNSAtNS4zMTI1IEwgMS4wMTU2MjUgLTQuNjcxODc1IEwgMS41NDY4NzUgLTQuNjcxODc1IEMgMS40ODQzNzUgLTUuNDg0Mzc1IDIuNDM3NSAtNS43MDMxMjUgMi44MTI1IC01LjcwMzEyNSBDIDMuMzEyNSAtNS43MDMxMjUgNC4xODc1IC01LjMyODEyNSA0LjE4NzUgLTQuMzc1IEMgNC4xODc1IC0zLjkyMTg3NSA0LjA3ODEyNSAtMy41NjI1IDMuNTkzNzUgLTMuMDc4MTI1IEMgMi43OTY4NzUgLTIuMjY1NjI1IDEuMjUgLTAuOTA2MjUgMC44MTI1IC0wLjUzMTI1IEwgMC44MTI1IDAgTCA0LjcxODc1IDAgTCA0LjcxODc1IC0xLjQ1MzEyNSBaIE0gNC4yNSAtMS40NTMxMjUgIi8{plus}CjwvZz4KPGcgaWQ9ImdseXBoLTAtMyI{plus}CjxwYXRoIGQ9Ik0gMC44NDM3NSAtMC4zNDM3NSBDIDEuNjU2MjUgLTAuMDE1NjI1IDIuMDQ2ODc1IDAuMTQwNjI1IDIuNjU2MjUgMC4xNDA2MjUgQyAzLjc4MTI1IDAuMTQwNjI1IDQuNjcxODc1IC0wLjU3ODEyNSA0LjY3MTg3NSAtMS43MDMxMjUgQyA0LjY3MTg3NSAtMi42NDA2MjUgNC4wMTU2MjUgLTMuMTI1IDMuNTkzNzUgLTMuMjk2ODc1IEMgMy43NjU2MjUgLTMuNDA2MjUgNC4zNTkzNzUgLTMuNzY1NjI1IDQuMzU5Mzc1IC00LjY1NjI1IEMgNC4zNTkzNzUgLTUuNjQwNjI1IDMuNTE1NjI1IC02LjIwMzEyNSAyLjY1NjI1IC02LjIwMzEyNSBDIDIuMDE1NjI1IC02LjIwMzEyNSAxLjUxNTYyNSAtNS45MDYyNSAwLjk1MzEyNSAtNS41NDY4NzUgTCAxLjIwMzEyNSAtNS4xNTYyNSBMIDEuMzkwNjI1IC01LjI2NTYyNSBDIDEuNzAzMTI1IC01LjQ1MzEyNSAyLjEyNSAtNS43MzQzNzUgMi42NTYyNSAtNS43MzQzNzUgQyAzLjMxMjUgLTUuNzM0Mzc1IDMuODQzNzUgLTUuMzEyNSAzLjg0Mzc1IC00LjY1NjI1IEMgMy44NDM3NSAtNC4yNjU2MjUgMy42NTYyNSAtMy44OTA2MjUgMy4zMTI1IC0zLjY3MTg3NSBDIDMuMDE1NjI1IC0zLjQ2ODc1IDIuNjU2MjUgLTMuNDUzMTI1IDIuMzU5Mzc1IC0zLjQ1MzEyNSBMIDIuMzU5Mzc1IC0yLjk4NDM3NSBDIDIuNjg3NSAtMy4wMTU2MjUgMi45ODQzNzUgLTMuMDE1NjI1IDMuMzI4MTI1IC0yLjkwNjI1IEMgMy40MDYyNSAtMi44NzUgNC4xNTYyNSAtMi42MjUgNC4xNTYyNSAtMS42ODc1IEMgNC4xNTYyNSAtMC43OTY4NzUgMy40MjE4NzUgLTAuMzI4MTI1IDIuNjg3NSAtMC4zMjgxMjUgQyAyLjEyNSAtMC4zMjgxMjUgMS41MzEyNSAtMC41NDY4NzUgMS4wMzEyNSAtMC43OTY4NzUgWiBNIDAuODQzNzUgLTAuMzQzNzUgIi8{plus}CjwvZz4KPGcgaWQ9ImdseXBoLTAtNCI{plus}CjxwYXRoIGQ9Ik0gMy45MDYyNSAtNi4yMDMxMjUgTCAzLjIxODc1IC02LjIwMzEyNSBMIDAuNzM0Mzc1IC0yLjA0Njg3NSBMIDAuNzM0Mzc1IC0xLjQ1MzEyNSBMIDMuNDIxODc1IC0xLjQ1MzEyNSBMIDMuNDIxODc1IC0wLjQ2ODc1IEwgMi4wNjI1IC0wLjQ2ODc1IEwgMi4wNjI1IDAgTCA0Ljc5Njg3NSAwIEwgNC43OTY4NzUgLTAuNDY4NzUgTCAzLjkwNjI1IC0wLjQ2ODc1IEwgMy45MDYyNSAtMS40NTMxMjUgTCA0Ljc5Njg3NSAtMS40NTMxMjUgTCA0Ljc5Njg3NSAtMS45Mzc1IEwgMy45MDYyNSAtMS45Mzc1IFogTSAxLjIzNDM3NSAtMS45Mzc1IEwgMy40MDYyNSAtNS42MjUgTCAzLjQyMTg3NSAtNS42MjUgTCAzLjQyMTg3NSAtMS45Mzc1IFogTSAxLjIzNDM3NSAtMS45Mzc1ICIvPgo8L2c{plus}CjxnIGlkPSJnbHlwaC0wLTUiPgo8cGF0aCBkPSJNIDEuMjY1NjI1IC02LjA2MjUgTCAxLjI2NTYyNSAtMy4wMzEyNSBMIDEuNTE1NjI1IC0yLjg5MDYyNSBDIDEuOTIxODc1IC0zLjIwMzEyNSAyLjMyODEyNSAtMy4zNzUgMi44NDM3NSAtMy4zNzUgQyAzLjc5Njg3NSAtMy4zNzUgNC4zNDM3NSAtMi42NzE4NzUgNC4zNDM3NSAtMS44NTkzNzUgQyA0LjM0Mzc1IC0xLjAxNTYyNSAzLjg0Mzc1IC0wLjM1OTM3NSAyLjc1IC0wLjM1OTM3NSBDIDIuMDQ2ODc1IC0wLjM1OTM3NSAxLjQwNjI1IC0wLjYyNSAxLjA5Mzc1IC0wLjc2NTYyNSBMIDAuOTA2MjUgLTAuMzEyNSBDIDEuNTkzNzUgLTAuMDQ2ODc1IDIuMDc4MTI1IDAuMTQwNjI1IDIuNzk2ODc1IDAuMTQwNjI1IEMgNC40MDYyNSAwLjE0MDYyNSA0Ljg5MDYyNSAtMS4wNzgxMjUgNC44OTA2MjUgLTEuODc1IEMgNC44OTA2MjUgLTIuOTUzMTI1IDQuMTI1IC0zLjg0Mzc1IDIuOTIxODc1IC0zLjg0Mzc1IEMgMi4zOTA2MjUgLTMuODQzNzUgMi4wMTU2MjUgLTMuNjg3NSAxLjcwMzEyNSAtMy41NjI1IEwgMS43MDMxMjUgLTUuNTc4MTI1IEwgNC41OTM3NSAtNS41NzgxMjUgTCA0LjU5Mzc1IC02LjA2MjUgWiBNIDEuMjY1NjI1IC02LjA2MjUgIi8{plus}CjwvZz4KPGcgaWQ9ImdseXBoLTAtNiI{plus}CjwvZz4KPGcgaWQ9ImdseXBoLTAtNyI{plus}CjxwYXRoIGQ9Ik0gMS4xMjUgLTUuNjI1IEwgMS4xMjUgLTUuMTU2MjUgTCAyLjU2MjUgLTUuMTU2MjUgTCAwLjYyNSAtMC40Njg3NSBMIDAuMDkzNzUgLTAuNDY4NzUgTCAwLjA5Mzc1IDAgTCAyLjE1NjI1IDAgTCAyLjE1NjI1IC0wLjQ2ODc1IEwgMS4xMjUgLTAuNDY4NzUgTCAxLjY4NzUgLTEuODU5Mzc1IEwgNC4yOTY4NzUgLTEuODU5Mzc1IEwgNC44NzUgLTAuNDY4NzUgTCAzLjg0Mzc1IC0wLjQ2ODc1IEwgMy44NDM3NSAwIEwgNS45MDYyNSAwIEwgNS45MDYyNSAtMC40Njg3NSBMIDUuMzkwNjI1IC0wLjQ2ODc1IEwgMy4yODEyNSAtNS42MjUgWiBNIDQuMTI1IC0yLjI5Njg3NSBMIDEuODc1IC0yLjI5Njg3NSBMIDMgLTUuMDQ2ODc1IFogTSA0LjEyNSAtMi4yOTY4NzUgIi8{plus}CjwvZz4KPGcgaWQ9ImdseXBoLTAtOCI{plus}CjxwYXRoIGQ9Ik0gMC40NTMxMjUgLTUuNjI1IEwgMC40NTMxMjUgLTUuMTU2MjUgTCAxLjI4MTI1IC01LjE1NjI1IEwgMS4yODEyNSAtMC40Njg3NSBMIDAuNDUzMTI1IC0wLjQ2ODc1IEwgMC40NTMxMjUgMCBMIDMuMDkzNzUgMCBDIDMuOTg0Mzc1IDAgNC4yOTY4NzUgLTAuMDQ2ODc1IDQuNzM0Mzc1IC0wLjI4MTI1IEMgNS4xNTYyNSAtMC41IDUuNDM3NSAtMC45ODQzNzUgNS40Mzc1IC0xLjU0Njg3NSBDIDUuNDM3NSAtMi4yNjU2MjUgNSAtMi43MzQzNzUgNC4yOTY4NzUgLTIuOTM3NSBDIDQuNTYyNSAtMy4wNzgxMjUgNS4wOTM3NSAtMy40NTMxMjUgNS4wOTM3NSAtNC4xODc1IEMgNS4wOTM3NSAtNC42MDkzNzUgNC45MDYyNSAtNC45NTMxMjUgNC42MjUgLTUuMjAzMTI1IEMgNC4zNDM3NSAtNS40NTMxMjUgMy45NTMxMjUgLTUuNjI1IDMuMTg3NSAtNS42MjUgWiBNIDMuMTU2MjUgLTUuMTU2MjUgQyAzLjM3NSAtNS4xNTYyNSA0LjU2MjUgLTUuMTU2MjUgNC41NjI1IC00LjIwMzEyNSBDIDQuNTYyNSAtMy44OTA2MjUgNC40Mzc1IC0zLjE1NjI1IDMuMTA5Mzc1IC0zLjE1NjI1IEwgMS43ODEyNSAtMy4xNTYyNSBMIDEuNzgxMjUgLTUuMTU2MjUgWiBNIDMuMDMxMjUgLTIuNjg3NSBDIDQuMTA5Mzc1IC0yLjY4NzUgNC45MjE4NzUgLTIuMzc1IDQuOTIxODc1IC0xLjU0Njg3NSBDIDQuOTIxODc1IC0wLjQ2ODc1IDMuNzgxMjUgLTAuNDY4NzUgMy4wNjI1IC0wLjQ2ODc1IEwgMS43ODEyNSAtMC40Njg3NSBMIDEuNzgxMjUgLTIuNjg3NSBaIE0gMy4wMzEyNSAtMi42ODc1ICIvPgo8L2c{plus}CjxnIGlkPSJnbHlwaC0wLTkiPgo8cGF0aCBkPSJNIDUuNjA5Mzc1IC0xLjM0Mzc1IEMgNC45NTMxMjUgLTAuNzgxMjUgNC4yNSAtMC4zMjgxMjUgMy4zNDM3NSAtMC4zMjgxMjUgQyAxLjYyNSAtMC4zMjgxMjUgMS4xODc1IC0xLjg5MDYyNSAxLjE4NzUgLTIuODkwNjI1IEMgMS4xODc1IC00LjIwMzEyNSAxLjk4NDM3NSAtNS4yOTY4NzUgMy4yOTY4NzUgLTUuMjk2ODc1IEMgNC4wMzEyNSAtNS4yOTY4NzUgNC40MDYyNSAtNC45ODQzNzUgNC41OTM3NSAtNC43MDMxMjUgQyA0LjgxMjUgLTQuMzc1IDQuODc1IC0zLjk4NDM3NSA0LjkyMTg3NSAtMy43NSBMIDUuMzkwNjI1IC0zLjgyODEyNSBDIDUuMzEyNSAtNC4zNTkzNzUgNS4yNjU2MjUgLTQuOTIxODc1IDUuMjk2ODc1IC01LjczNDM3NSBMIDQuOTIxODc1IC01LjczNDM3NSBDIDQuOTA2MjUgLTUuNTYyNSA0Ljg1OTM3NSAtNS4yNjU2MjUgNC43NjU2MjUgLTUuMjY1NjI1IEMgNC43NSAtNS4yNjU2MjUgNC43MzQzNzUgLTUuMjY1NjI1IDQuNTkzNzUgLTUuMzc1IEMgNC41MTU2MjUgLTUuNDM3NSA0LjEyNSAtNS43OTY4NzUgMy4zMTI1IC01Ljc5Njg3NSBDIDEuNzk2ODc1IC01Ljc5Njg3NSAwLjY0MDYyNSAtNC42MjUgMC42NDA2MjUgLTIuODc1IEMgMC42NDA2MjUgLTEuMjUgMS41NzgxMjUgMC4xNzE4NzUgMy4zNDM3NSAwLjE3MTg3NSBDIDMuNzUgMC4xNzE4NzUgNC44MTI1IDAuMDc4MTI1IDUuOTM3NSAtMC45ODQzNzUgWiBNIDUuNjA5Mzc1IC0xLjM0Mzc1ICIvPgo8L2c{plus}CjwvZz4KPC9kZWZzPgo8cmVjdCB4PSItMTcuNiIgeT0iLTgiIHdpZHRoPSIyMTEuMiIgaGVpZ2h0PSI5NiIgZmlsbD0icmdiKDEwMCUsIDEwMCUsIDEwMCUpIiBmaWxsLW9wYWNpdHk9IjEiLz4KPHBhdGggZmlsbC1ydWxlPSJub256ZXJvIiBmaWxsPSJyZ2IoMTAwJSwgMTAwJSwgMTAwJSkiIGZpbGwtb3BhY2l0eT0iMSIgZD0iTSAwIDcyIEwgMTc2IDcyIEwgMTc2IDAgTCAwIDAgWiBNIDAgNzIgIi8{plus}CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDAlLCAwJSwgMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMTAuMDc0MjE5IDAgTCAxMS45MjU3ODEgMCBMIDExLjkyNTc4MSA3MiBMIDEwLjA3NDIxOSA3MiBaIE0gMTMuMDc0MjE5IDAgTCAxMy45MjU3ODEgMCBMIDEzLjkyNTc4MSA3MiBMIDEzLjA3NDIxOSA3MiBaIE0gMTYuMDc0MjE5IDAgTCAxNi45MjU3ODEgMCBMIDE2LjkyNTc4MSA3MiBMIDE2LjA3NDIxOSA3MiBaIE0gMjEuMDc0MjE5IDAgTCAyMi45MjU3ODEgMCBMIDIyLjkyNTc4MSA3MiBMIDIxLjA3NDIxOSA3MiBaIE0gMjQuMDc0MjE5IDAgTCAyNi45MjU3ODEgMCBMIDI2LjkyNTc4MSA3MiBMIDI0LjA3NDIxOSA3MiBaIE0gMzAuMDc0MjE5IDAgTCAzMC45MjU3ODEgMCBMIDMwLjkyNTc4MSA3MiBMIDMwLjA3NDIxOSA3MiBaIE0gMzIuMDc0MjE5IDAgTCAzNS45MjU3ODEgMCBMIDM1LjkyNTc4MSA3MiBMIDMyLjA3NDIxOSA3MiBaIE0gMzcuMDc0MjE5IDAgTCAzNy45MjU3ODEgMCBMIDM3LjkyNTc4MSA3MiBMIDM3LjA3NDIxOSA3MiBaIE0gMzkuMDc0MjE5IDAgTCA0MS45MjU3ODEgMCBMIDQxLjkyNTc4MSA3MiBMIDM5LjA3NDIxOSA3MiBaIE0gNDMuMDc0MjE5IDAgTCA0My45MjU3ODEgMCBMIDQzLjkyNTc4MSA3MiBMIDQzLjA3NDIxOSA3MiBaIE0gNDUuMDc0MjE5IDAgTCA0Ny45MjU3ODEgMCBMIDQ3LjkyNTc4MSA3MiBMIDQ1LjA3NDIxOSA3MiBaIE0gNDkuMDc0MjE5IDAgTCA1Mi45MjU3ODEgMCBMIDUyLjkyNTc4MSA3MiBMIDQ5LjA3NDIxOSA3MiBaIE0gNTQuMDc0MjE5IDAgTCA1NC45MjU3ODEgMCBMIDU0LjkyNTc4MSA3MiBMIDU0LjA3NDIxOSA3MiBaIE0gNTYuMDc0MjE5IDAgTCA1Ny45MjU3ODEgMCBMIDU3LjkyNTc4MSA3MiBMIDU2LjA3NDIxOSA3MiBaIE0gNjAuMDc0MjE5IDAgTCA2Mi45MjU3ODEgMCBMIDYyLjkyNTc4MSA3MiBMIDYwLjA3NDIxOSA3MiBaIE0gNjUuMDc0MjE5IDAgTCA2NS45MjU3ODEgMCBMIDY1LjkyNTc4MSA3MiBMIDY1LjA3NDIxOSA3MiBaIE0gNjkuMDc0MjE5IDAgTCA2OS45MjU3ODEgMCBMIDY5LjkyNTc4MSA3MiBMIDY5LjA3NDIxOSA3MiBaIE0gNzEuMDc0MjE5IDAgTCA3Mi45MjU3ODEgMCBMIDcyLjkyNTc4MSA3MiBMIDcxLjA3NDIxOSA3MiBaIE0gNzYuMDc0MjE5IDAgTCA3Ni45MjU3ODEgMCBMIDc2LjkyNTc4MSA3MiBMIDc2LjA3NDIxOSA3MiBaIE0gNzguMDc0MjE5IDAgTCA4MS45MjU3ODEgMCBMIDgxLjkyNTc4MSA3MiBMIDc4LjA3NDIxOSA3MiBaIE0gODMuMDc0MjE5IDAgTCA4NS45MjU3ODEgMCBMIDg1LjkyNTc4MSA3MiBMIDgzLjA3NDIxOSA3MiBaIE0gODcuMDc0MjE5IDAgTCA4OC45MjU3ODEgMCBMIDg4LjkyNTc4MSA3MiBMIDg3LjA3NDIxOSA3MiBaIE0gOTAuMDc0MjE5IDAgTCA5Mi45MjU3ODEgMCBMIDkyLjkyNTc4MSA3MiBMIDkwLjA3NDIxOSA3MiBaIE0gOTUuMDc0MjE5IDAgTCA5NS45MjU3ODEgMCBMIDk1LjkyNTc4MSA3MiBMIDk1LjA3NDIxOSA3MiBaIE0gOTguMDc0MjE5IDAgTCAxMDEuOTI1NzgxIDAgTCAxMDEuOTI1NzgxIDcyIEwgOTguMDc0MjE5IDcyIFogTSAxMDMuMDc0MjE5IDAgTCAxMDMuOTI1NzgxIDAgTCAxMDMuOTI1NzgxIDcyIEwgMTAzLjA3NDIxOSA3MiBaIE0gMTA1LjA3NDIxOSAwIEwgMTA3LjkyNTc4MSAwIEwgMTA3LjkyNTc4MSA3MiBMIDEwNS4wNzQyMTkgNzIgWiBNIDEwOS4wNzQyMTkgMCBMIDEwOS45MjU3ODEgMCBMIDEwOS45MjU3ODEgNzIgTCAxMDkuMDc0MjE5IDcyIFogTSAxMTEuMDc0MjE5IDAgTCAxMTEuOTI1NzgxIDAgTCAxMTEuOTI1NzgxIDcyIEwgMTExLjA3NDIxOSA3MiBaIE0gMTE1LjA3NDIxOSAwIEwgMTE2LjkyNTc4MSAwIEwgMTE2LjkyNTc4MSA3MiBMIDExNS4wNzQyMTkgNzIgWiBNIDEyMC4wNzQyMTkgMCBMIDEyMC45MjU3ODEgMCBMIDEyMC45MjU3ODEgNzIgTCAxMjAuMDc0MjE5IDcyIFogTSAxMjQuMDc0MjE5IDAgTCAxMjQuOTI1NzgxIDAgTCAxMjQuOTI1NzgxIDcyIEwgMTI0LjA3NDIxOSA3MiBaIE0gMTI2LjA3NDIxOSAwIEwgMTI3LjkyNTc4MSAwIEwgMTI3LjkyNTc4MSA3MiBMIDEyNi4wNzQyMTkgNzIgWiBNIDEzMS4wNzQyMTkgMCBMIDEzMS45MjU3ODEgMCBMIDEzMS45MjU3ODEgNzIgTCAxMzEuMDc0MjE5IDcyIFogTSAxMzUuMDc0MjE5IDAgTCAxMzUuOTI1NzgxIDAgTCAxMzUuOTI1NzgxIDcyIEwgMTM1LjA3NDIxOSA3MiBaIE0gMTM5LjA3NDIxOSAwIEwgMTQwLjkyNTc4MSAwIEwgMTQwLjkyNTc4MSA3MiBMIDEzOS4wNzQyMTkgNzIgWiBNIDE0Mi4wNzQyMTkgMCBMIDE0My45MjU3ODEgMCBMIDE0My45MjU3ODEgNzIgTCAxNDIuMDc0MjE5IDcyIFogTSAxNDYuMDc0MjE5IDAgTCAxNDYuOTI1NzgxIDAgTCAxNDYuOTI1NzgxIDcyIEwgMTQ2LjA3NDIxOSA3MiBaIE0gMTUxLjA3NDIxOSAwIEwgMTUxLjkyNTc4MSAwIEwgMTUxLjkyNTc4MSA3MiBMIDE1MS4wNzQyMTkgNzIgWiBNIDE1My4wNzQyMTkgMCBMIDE1NC45MjU3ODEgMCBMIDE1NC45MjU3ODEgNzIgTCAxNTMuMDc0MjE5IDcyIFogTSAxNTguMDc0MjE5IDAgTCAxNjAuOTI1NzgxIDAgTCAxNjAuOTI1NzgxIDcyIEwgMTU4LjA3NDIxOSA3MiBaIE0gMTYyLjA3NDIxOSAwIEwgMTYyLjkyNTc4MSAwIEwgMTYyLjkyNTc4MSA3MiBMIDE2Mi4wNzQyMTkgNzIgWiBNIDE2NC4wNzQyMTkgMCBMIDE2NS45MjU3ODEgMCBMIDE2NS45MjU3ODEgNzIgTCAxNjQuMDc0MjE5IDcyIFogTSAxNjQuMDc0MjE5IDAgIi8{plus}CjxnIGZpbGw9InJnYigwJSwgMCUsIDAlKSIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC0wIiB4PSI1OCIgeT0iNzkuMTU3ODEyIi8{plus}Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtMSIgeD0iNjQiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTIiIHg9IjcwIiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC0zIiB4PSI3NiIgeT0iNzkuMTU3ODEyIi8{plus}Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtNCIgeD0iODIiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTUiIHg9Ijg4IiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC02IiB4PSI5NCIgeT0iNzkuMTU3ODEyIi8{plus}Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTAtNyIgeD0iMTAwIiB5PSI3OS4xNTc4MTIiLz4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMC04IiB4PSIxMDYiIHk9Ijc5LjE1NzgxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTkiIHg9IjExMiIgeT0iNzkuMTU3ODEyIi8{plus}CjwvZz4KPC9zdmc{plus}Cg==]
 
+==== Text and character sets
+
+Without further options, the data is the bytes of the message: each byte is encoded as given. Text typed in UTF-8 is converted to the bytes of a character set by these options:
+
+[cols=",",options="header",]
+|===
+|Option |Use it to
+|<<_utf8,utf8>> |Give the data and the text drawn as UTF-8 text
+|<<_assumeeci,assumeeci>> |Convert the text to a set the host assumes, with no ECI
+|<<_eci,eci>> |Write an ECI at the start, named or chosen for the text
+|===
+
+Common choices:
+
+[cols=",",options="header",]
+|===
+|To encode |Options
+|Exact bytes |None
+|Text in the default interpretation of the symbology |`utf8`
+|Text in any language, with an ECI only where needed |`utf8 eci=auto`
+|Bytes that are already UTF-8, declared as such |`eci=000026`
+|Text as UTF-8 with no ECI, as is common in QR Code |`utf8 assumeeci=convention`
+|===
+
+Exact bytes are given as `^NNN` with the <<_parse,parse>> option, and ECIs as `^ECInnnnnn` with the <<_parsefnc,parsefnc>> option.
+
+The encoder writes at most one ECI of its own, at the start of the message. The *assumeeci* and *eci* options apply only to the text before the first ECI given in the data with the <<_parsefnc,parsefnc>> option: an ECI given in the data applies from where it appears, and neither option moves, removes or overrides it. Data that starts with an ECI gets nothing from them. A byte given as `^NNN` with the <<_parse,parse>> option is never converted.
+
+The `default++_++utf8` and `default++_++assumeeci` keys of the global context set *utf8* and *assumeeci* for every encoder that is not given them. See https://github.com/bwipp/postscriptbarcode/wiki/Developing-a-Frontend-to-BWIPP#text-from-users[Developing a Frontend to BWIPP].
+
+==== utf8
+
+When the *utf8* option is specified, the data is read as UTF-8 text, and each character is encoded as its bytes in the interpretation in force where it appears:
+
+* Before any ECI, the default interpretation of the symbology, which each symbology page states, usually ISO/IEC 8859-1, or the character set of the <<_assumeeci,assumeeci>> or <<_eci,eci>> option where one is given. Data of a symbology without a default interpretation, such as <<_datastrip_2d,Datastrip 2D>>, holds only ASCII.
+* After an ECI, given with the <<_parsefnc,parsefnc>> option, the character set of that ECI, e.g. ISO/IEC 8859-2 after `^ECI000004`.
+
+`^NNN`, with the <<_parse,parse>> option, remains a byte value, so any byte can still be given exactly.
+
+The encoders that take free data accept *utf8*: <<_aztec_code,Aztec Code>>, <<_codablock_f,Codablock F>>, <<_code_128,Code 128>>, <<_code_16k,Code 16K>>, <<_code_93i,Code 93i>>, <<_code_one,Code One>>, <<_data_matrix,Data Matrix>>, <<_datastrip_2d,Datastrip 2D>>, <<_dotcode,DotCode>>, <<_grid_matrix,Grid Matrix>>, <<_han_xin_code,Han Xin Code>>, <<_mailmark,Mailmark>>, <<_maxicode,MaxiCode>>, <<_micropdf417,MicroPDF417>>, <<_pdf417,PDF417>>, <<_posicode,PosiCode>>, <<_qr_code,QR Code>> and <<_ultracode,Ultracode>>, and their variants, such as <<_micro_qr_code,Micro QR Code>> and <<_compact_pdf417,Compact PDF417>>.
+
+Text is converted to these character sets:
+
+[cols=",,,",options="header",]
+|===
+|ECI |Character set |ECI |Character set
+|000002 |Code Page 437 |000015 |ISO/IEC 8859-13
+|000003 |ISO/IEC 8859-1 |000016 |ISO/IEC 8859-14
+|000004 |ISO/IEC 8859-2 |000017 |ISO/IEC 8859-15
+|000005 |ISO/IEC 8859-3 |000018 |ISO/IEC 8859-16
+|000006 |ISO/IEC 8859-4 |000021 |Windows-1250
+|000007 |ISO/IEC 8859-5 |000022 |Windows-1251
+|000008 |ISO/IEC 8859-6 |000023 |Windows-1252
+|000009 |ISO/IEC 8859-7 |000024 |Windows-1256
+|000010 |ISO/IEC 8859-8 |000026 |UTF-8
+|000011 |ISO/IEC 8859-9 |000029 |GB 2312
+|000012 |ISO/IEC 8859-10 | |
+|000013 |ISO/IEC 8859-11 | |
+|===
+
+GB 2312 is the default interpretation of <<_grid_matrix,Grid Matrix>>.
+
+The C1 control characters, U{plus}0080 to U{plus}009F, are not text in any of these character sets but UTF-8; their bytes are given as `^NNN`. In any other character set, only ASCII and `^NNN` can be given, and ASCII only as far as the set holds it as it is: none in UTF-16 (ECI 000025) or binary data (ECI 000899), and not `++\++` or `~` in Shift JIS (ECI 000020).
+
+A character that the character set in force does not hold, or for whose character set there is no conversion, is an error (`bwipp.fromutf8Unrepresentable`), as is text that is not valid UTF-8 (`bwipp.fromutf8Invalid`).
+
+The text drawn with the symbol, in the <<_text1_9_content,text{1-9}>> options and their aliases, is converted to ISO/IEC 8859-1, which a font must be re-encoded to for the characters to be drawn. See https://github.com/bwipp/postscriptbarcode/wiki/Text-Encoding[Text Encoding].
+
+Where the data is raw codewords, including a composite component's codeword modes (PDF417 `ccc`, MicroPDF417 `cca` and `ccb`), *utf8* applies only to the text drawn. Wrapper encoders that process the data before passing it to their inner encoder, such as the GS1 and HIBC encoders, <<_swiss_qr_code,Swiss QR Code>> and <<_gs1_digital_link_qr_code,GS1 Digital Link QR Code>>, take their data as given; the text drawn with the symbol is still converted. <<_epc_qr_code,EPC QR Code>> converts its data to the character set that its third element states: UTF-8 (1), or ISO/IEC 8859-1, 8859-2, 8859-4, 8859-5, 8859-7, 8859-10 or 8859-15 (2 to 8).
+
+===== Examples
+
+* `Grüße` with `utf8` in Data Matrix is encoded in ISO/IEC 8859-1, as `Gr^252^223e` with *parse*.
+* `ü^252` with `utf8 parse` in Data Matrix is encoded as `^252^252`: the text is converted and the byte is kept.
+* `Łódź` with `utf8` in Data Matrix is an error (`bwipp.fromutf8Unrepresentable`), since ISO/IEC 8859-1 has no `Ł`. Consider `eci=auto`.
+* `^ECI000004Łódź` with `utf8 parsefnc` in Data Matrix is ECI 000004, then ISO/IEC 8859-2.
+* `Grüße` with `utf8` in Code 128 is encoded in ISO/IEC 8859-1.
+
+Equivalent symbols:
+
+....
+Data:    Gr^252^223e
+Options: parse
+Encoder: datamatrix
+....
+
+....
+Data:    Grüße
+Options: utf8
+Encoder: datamatrix
+....
+
+==== assumeeci
+
+When the *assumeeci* option is specified with the <<_utf8,utf8>> option, data before any ECI is converted to a character set that the host receiving the data assumes, and no ECI is encoded to say so. The symbol carries nothing to say which character set applies, so it suits a closed system whose application and hosts agree it for the whole message.
+
+* *assumeeci=nnnnnn* names the character set of ECI nnnnnn, given in six digits from 000002 to 000898, e.g. `assumeeci=000026` for UTF-8. The conversions of the <<_utf8,utf8>> option apply.
+* *assumeeci=convention* names the symbology's convention where it has one that differs from the default interpretation of its specification: data without an ECI in <<_qr_code,QR Code>>, <<_micro_qr_code,Micro QR Code>> and <<_rectangular_micro_qr_code,Rectangular Micro QR Code>> is commonly UTF-8, rather than ISO/IEC 8859-1. For a symbology without such a convention, the data is converted to its default interpretation.
+
+It is an error without the *utf8* option (`bwipp.assumeeciWithoutUtf8`), and a value that is neither `convention` nor a six-digit character set ECI from 000002 to 000898 is an error (`bwipp.assumeeciBadValue`).
+
+A caller that puts a dictionary named `uk.co.terryburton.bwipp.report` on the dictionary stack finds the ECI assumed as its `/assumeeci` value whenever it is not the default interpretation and the data that it applies to holds a character beyond ASCII.
+
+===== Examples
+
+* `Grüße` with `utf8 assumeeci=convention` in QR Code is UTF-8, with no ECI.
+* `Grüße` with `utf8 assumeeci=convention` in Data Matrix is ISO/IEC 8859-1, since Data Matrix has no convention.
+* `Grü^ECI000003Grü` with `utf8 assumeeci=convention parsefnc` in QR Code is UTF-8 up to the ECI, and ISO/IEC 8859-1 after it.
+* GS1 data with `utf8 assumeeci=000026` in GS1 DataMatrix is encoded as given.
+
+UTF-8 without an ECI, by the convention of QR Code:
+
+....
+Data:    Grüße
+Options: utf8 assumeeci=convention
+Encoder: qrcode
+....
+
+==== eci
+
+The *eci* option writes one ECI at the start of the message, stating the interpretation of the data that comes before any ECI given in the data, for the symbologies that support ECIs.
+
+* *eci=nnnnnn* writes ECI nnnnnn, given in six digits from 000000 to 811799, e.g. `eci=000026` for UTF-8. With the <<_utf8,utf8>> option, the text is converted to its character set. Without it, the data is taken as given, already in that character set: data that is already UTF-8 is given `eci=000026`. With the <<_assumeeci,assumeeci>> option, the ECI named decides, since no text comes before an ECI for *assumeeci* to apply to.
+* *eci=auto*, with the <<_utf8,utf8>> option, chooses the ECI from the text:
+[arabic]
+. If the character set in force holds every character of the text, no ECI is written. It is that of the *assumeeci* option where given, and otherwise the default interpretation of the symbology.
+. Otherwise the ECI of the first character set in the order below that holds them all is written.
+. Failing that, ECI 000026 (UTF-8) is written.
+
+[cols=">,,",options="header",]
+|===
+|Order |ECI |Character set
+|1 |000003 |ISO/IEC 8859-1
+|2 |000017 |ISO/IEC 8859-15
+|3 |000023 |Windows-1252
+|4 |000004 |ISO/IEC 8859-2
+|5 |000021 |Windows-1250
+|6 |000015 |ISO/IEC 8859-13
+|7 |000006 |ISO/IEC 8859-4
+|8 |000011 |ISO/IEC 8859-9
+|9 |000005 |ISO/IEC 8859-3
+|10 |000007 |ISO/IEC 8859-5
+|11 |000022 |Windows-1251
+|12 |000009 |ISO/IEC 8859-7
+|13 |000008 |ISO/IEC 8859-6
+|14 |000024 |Windows-1256
+|15 |000010 |ISO/IEC 8859-8
+|16 |000013 |ISO/IEC 8859-11
+|17 |000029 |GB 2312, for Han Xin Code only
+|===
+
+Han Xin Code compacts the characters of GB 2312 in its Chinese character modes.
+
+For each script the ISO/IEC 8859 set comes before the Windows code page, which is chosen only for text that needs one of its further characters, such as typographic quotation marks. ISO/IEC 8859-7 is chosen only for text without the three characters added to it in 2003 (the euro sign, the drachma sign and the Greek ypogegrammeni), though it holds them when named by `eci=000009` or `assumeeci=000009`. Code Page 437 and ISO/IEC 8859-10, 8859-14 and 8859-16 are not chosen, and can be named by `eci=nnnnnn`. Under `assumeeci=convention` the character set in force for QR Code is UTF-8, which holds every character, so no ECI is written.
+
+A byte given as `^NNN`, with the <<_parse,parse>> option, plays no part in the choice. To control what such a byte means, name the ECI with *eci=nnnnnn*.
+
+The ECI written is found as the `/eci` value of a dictionary named `uk.co.terryburton.bwipp.report` that the caller puts on the dictionary stack.
+
+It is an error for *eci=auto* to be given without the *utf8* option (`bwipp.eciAutoWithoutUtf8`), and for any value other than `auto` or six digits from 000000 to 811799 (`bwipp.eciBadValue`).
+
+Where the option applies differently:
+
+* A symbology that does not support ECIs, such as <<_code_128,Code 128>>, ignores it.
+* A wrapper encoder that builds its data, such as the GS1 and HIBC encoders, writes no ECI for *eci=auto*, and any other value is an error (`bwipp.eciWithBuiltData`).
+* <<_micro_qr_code,Micro QR Code>> cannot hold an ECI: one to be written is an error (`bwipp.qrcodeMicroNoECI`).
+* <<_aztec_mesas,Aztec Mesas>> write the ECI at the start of the Mesa, and *eci=auto* chooses for the text of the 2D component alone.
+* <<_maxicode,MaxiCode>> in modes 2 and 3 writes the ECI at the start of the secondary message.
+* <<_data_matrix,Data Matrix>> writes the ECI after Reader Programming, given as `^PROG` or by the *readerinit* option, which stays the first codeword.
+* With FNC1 in first or second position, given with the <<_parsefnc,parsefnc>> option, an ECI to be written is an error, e.g. `bwipp.qrcodeECIwithFNC1`.
+* No ECI is written where the data is raw codewords, or in an <<_aztec_runes,Aztec Rune>>.
+
+===== Examples
+
+In Data Matrix, with `utf8 eci=auto`:
+
+* `Grüße` has no ECI, since ISO/IEC 8859-1 holds it.
+* `Łódź` is ECI 000004, then ISO/IEC 8859-2.
+* `5 €` is ECI 000017, then ISO/IEC 8859-15.
+* `„Grüße“` is ECI 000023, then Windows-1252, since ISO/IEC 8859-15 has no `„` or `“`.
+* `Łódź 5 €` is ECI 000021, then Windows-1250, since ISO/IEC 8859-2 has no `€`.
+* `Łð` is ECI 000026, then UTF-8, since no character set in the order holds both.
+* `Łódź^ECI000026Łð`, with `parsefnc` too, is ECI 000004 for `Łódź`, and the ECI given governs `Łð`.
+
+Other options and symbologies:
+
+* `Łódź` with `utf8 assumeeci=convention eci=auto` in QR Code is UTF-8, with no ECI.
+* `Łódź` with `utf8 assumeeci=000026 eci=000004` in Data Matrix is ECI 000004, then ISO/IEC 8859-2.
+* Bytes that are already UTF-8, with `eci=000026` in Data Matrix, are ECI 000026, then the bytes as given.
+* `Łódź` with `eci=auto` alone is an error (`bwipp.eciAutoWithoutUtf8`).
+* `Łódź` with `utf8 eci=auto` in Code 128 is an error (`bwipp.fromutf8Unrepresentable`): Code 128 ignores *eci*, and ISO/IEC 8859-1 has no `Ł`.
+* `Łódź` with `utf8 eci=auto` in Micro QR Code is an error (`bwipp.qrcodeMicroNoECI`).
+
+Equivalent symbols, with ECI 000004 for ISO/IEC 8859-2:
+
+....
+Data:    ^ECI000004^163^243d^188
+Options: parse parsefnc
+Encoder: datamatrix
+....
+
+....
+Data:    Łódź
+Options: utf8 eci=auto
+Encoder: datamatrix
+....
+
 === Symbol Dimensions
 
 By default, symbols are rendered in normalised units: 1 point per narrow bar for linear barcodes and 2 points per module for most 2D symbologies. Bar heights default to 1 inch for linear symbologies. These values produce pixel-locked output when rendered at 72 DPI, ensuring crisp bitmaps without anti-aliasing artefacts.
@@ -236,7 +443,7 @@ Stretch the symbol to precisely this width, in inches.
 ===== Notes
 
 * This parameter literally stretches the symbol and text to the desired width which may distort the human readable text.
-* For information about resizing symbols read the article on <<_resizing_symbols,resizing symbols>>.
+* For information about resizing symbols read the article on https://github.com/bwipp/postscriptbarcode/wiki/Resizing-Symbols[resizing symbols].
 
 ===== Example
 
@@ -603,6 +810,7 @@ Setting content directly (e.g. `text1=HELLO` or `alttext=HELLO`) activates text1
 ===== Notes
 
 * If a character in the data does not have a printable representation then it is not displayed.
+* The text is drawn as the glyphs that the font's encoding names for its bytes. To show it as ISO/IEC 8859-1, read the article on https://github.com/bwipp/postscriptbarcode/wiki/Text-Encoding[text encoding].
 
 ===== Example
 
@@ -623,6 +831,7 @@ Aliases: `textfont` = `text1font`, `extratextfont` = `text2font`
 ===== Notes
 
 * The font name must be the literal name of a PostScript font that is available to the system.
+* The bytes of the text are drawn through the font's encoding; see the article on https://github.com/bwipp/postscriptbarcode/wiki/Text-Encoding[text encoding].
 * The PostScript font name for a font file can be determined with the following command from the fontconfig library:
 ** `fc-scan --format "%++{++postscriptname}++\++n" /usr/share/fonts/truetype/somefont.ttf`
 
@@ -780,7 +989,7 @@ image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgi
 
 Up to nine independent text groups can be positioned using options prefixed with `text1` through `text9`. The old option names `textxalign`, `textyalign`, etc. are retained as aliases for `text1xalign`, `text1yalign`, etc. Similarly `extratextxalign`, `extratextyalign`, etc. are aliases for `text2xalign`, `text2yalign`, etc.
 
-*Note:* Some encoders (e.g. EAN/UPC, ISBN, ISSN, ISMN) provide directly-positioned text where each character is placed by the encoder at a specific location relative to the bars. For this encoder-positioned text, the alignment, direction and offset options do not apply unless the text content is overridden using `text1` (or `alttext`), which switches to the general text layout engine.
+*Note:* Some encoders (e.g. EAN/UPC, ISBN, ISSN, ISMN) provide directly-positioned text where each character is placed by the encoder at a specific location relative to the bars. For this encoder-positioned text, the alignment and direction options do not apply, and the offset options give the position of the text relative to the bars, with defaults that the encoder sets, unless the text content is overridden using `text1` (or `alttext`), which switches to the general text layout engine.
 
 ==== text++{++1-9}xalign
 
@@ -950,7 +1159,7 @@ image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgi
 
 ==== text++{++1-9}xoffset
 
-The horizontal position of the text in points relative to the leftmost bar or modules.
+The horizontal offset of the text in points from the position that its alignment gives. For encoder-positioned text, it is the position of the text relative to the leftmost bar or modules, with a default that the encoder sets.
 
 Aliases: `textxoffset` = `text1xoffset`, `extratextxoffset` = `text2xoffset`
 
@@ -966,7 +1175,7 @@ image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgi
 
 ==== text++{++1-9}yoffset
 
-The vertical position of the text in points relative to the base of the bars or modules.
+The vertical offset of the text in points from the position that its alignment gives. For encoder-positioned text, it is the position of the text relative to the base of the bars or modules, with a default that the encoder sets.
 
 Aliases: `textyoffset` = `text1yoffset`, `extratextyoffset` = `text2yoffset`
 
@@ -1083,7 +1292,7 @@ image:data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgi
 
 Colors can be specified as a hex `RRGGBB` value (RGB) or a hex `CCMMYYKK` value (CMYK) or a predefined color name beginning with "`++_++`".
 
-For information about advanced use of colors (separations, non-standard colour spaces, etc.) read the article on <<_named_colors,named colors>>.
+For information about advanced use of colors (separations, non-standard colour spaces, etc.) read the article on https://github.com/bwipp/postscriptbarcode/wiki/Named-Colors[named colors].
 
 ==== barcolor
 
