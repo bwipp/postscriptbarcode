@@ -810,12 +810,16 @@ begin
     % Outside GS1 mode, FNC1 defined as having no encoding
     %
     fnc1first not {
-        0 1 msglen 1 sub {
-            /i exch def
-            msg i get //hanxin.fn1 eq {
-                /bwipp.hanxinFNC1NotFirstPosition (Han Xin requires that FNC1 only appears in the first position) //raiseerror exec
+        true msg {  % Only ECIs precede
+            dup //hanxin.fn1 eq {
+                pop {
+                    /bwipp.hanxinECIwithFNC1 (ECIs are not available with FNC1 in first position) //raiseerror exec
+                } {
+                    /bwipp.hanxinFNC1NotFirstPosition (Han Xin requires that FNC1 only appears in the first position) //raiseerror exec
+                } ifelse
             } if
-        } for
+            -1000000 le and
+        } forall pop
     } if
 
     %
