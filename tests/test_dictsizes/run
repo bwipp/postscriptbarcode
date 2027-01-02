@@ -1,0 +1,60 @@
+#!/bin/bash
+
+# Barcode Writer in Pure PostScript
+# https://bwipp.terryburton.co.uk
+#
+# Copyright (c) 2027 Terry Burton
+
+set -e
+set -u
+set -o pipefail
+
+TEST=$(dirname "$0")
+
+echo -n "Running $TEST: "
+
+if gs --version | grep -q '^7\.'; then
+	echo "SKIPPED GS too old"
+	exit 0
+fi
+
+if gs -dBATCH -dNODISPLAY -dQUIET -c '401 string { dup } forall count =' | grep -qFx 800; then
+	STRING_CONTINUE_BUG=-dSTRING_CONTINUE_BUG
+else
+	STRING_CONTINUE_BUG=-dNO_STRING_CONTINUE_BUG
+fi
+
+OUTDIR=$(mktemp -d)
+trap 'rm -rf "$OUTDIR"' EXIT
+export TEST STRING_CONTINUE_BUG OUTDIR
+
+# Two test files to a run, as many runs at once as there are processors, each
+# writing to its own file
+grep -o '(\.\./\.\./\.\./tests/ps_tests/[^)]*\.ps\.test)' "$TEST/../ps_tests/test.ps" |
+	xargs -n 2 -P "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)" bash -c '
+		cd build/resource/Resource &&
+		gs -q -sNOSAFER -dNOPAUSE -dBATCH -sDEVICE=nullpage "$STRING_CONTINUE_BUG" -P -c "
+			(../../../tests/ps_tests/test_utils.ps) run
+			(../../../$TEST/track.ps) run
+			[ $* ] { dup /bwipp.dict.file exch def 1 dict bwipp.dict.begin run bwipp.dict.end } forall
+			(BWIPPDICTDONE) =
+		" > "$(mktemp -p "$OUTDIR")" 2>&1 || true
+	' _
+
+for out in "$OUTDIR"/*; do
+	if ! grep -qFx 'BWIPPDICTDONE' "$out"; then
+		echo "FAIL"
+		echo
+		cat "$out"
+		exit 1
+	fi
+done
+
+if problems=$(cat "$OUTDIR"/* | grep '^BWIPPDICT ' | perl "$TEST/check_dictsizes.pl"); then
+	echo "PASS"
+	exit 0
+else
+	echo "FAIL"
+	echo "$problems"
+	exit 1
+fi

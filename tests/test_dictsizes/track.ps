@@ -1,0 +1,52 @@
+%!PS
+
+% Barcode Writer in Pure PostScript
+% https://bwipp.terryburton.co.uk
+%
+% Copyright (c) 2027 Terry Burton
+%
+% Replace begin and end with procedures that track working dictionaries,
+% before the resources are loaded, so that bind leaves the names to them.
+% A dictionary that is empty when begun is a working dictionary: its
+% maxlength, the declared size, is kept by the depth of the dictionary stack,
+% and end compares it with the number of names defined. A dictionary that
+% overflows, or that holds more than 7/8 of a power of two, or whose size is
+% declared past a power of two, is reported once, with the names that it
+% holds, as: BWIPPDICT test declared used name...
+
+/bwipp.dict.begin /begin load def
+/bwipp.dict.end /end load def
+/bwipp.dict.declared 256 array def
+/bwipp.dict.seen 4096 dict def
+/bwipp.dict.file () def
+
+/bwipp.dict.report {  % declared used => --
+    2 copy lt                                             % Overflows
+    1 { dup 3 index ge { exit } if 2 mul } loop           % Power of two >= used
+    dup 7 mul 3 index 8 mul lt exch 4 index ge and or     % Past 7/8 of it
+    2 index 1 sub dup dup 1 sub and 0 eq exch 1 gt and or % Declared past one
+    {
+        0 currentdict { pop dup type /nametype eq { length add } { pop } ifelse } forall
+        2 index 1000003 mul add 1 index 1009 mul add      % Key for the site
+        //bwipp.dict.seen 1 index known { pop pop pop } {
+            //bwipp.dict.seen exch true put
+            (BWIPPDICT ) print bwipp.dict.file print ( ) print
+            exch =only ( ) print =only
+            currentdict { pop dup type /nametype eq { ( ) print =only } { pop } ifelse } forall
+            () =
+        } ifelse
+    } { pop pop } ifelse
+} bind def
+
+/begin {
+    dup length 0 eq { dup maxlength } { -1 } ifelse
+    //bwipp.dict.declared countdictstack 3 -1 roll put
+    //bwipp.dict.begin
+} bind def
+
+/end {
+    //bwipp.dict.declared countdictstack 1 sub
+    2 copy get 3 1 roll -1 put
+    dup 0 ge { currentdict length //bwipp.dict.report exec } { pop } ifelse
+    //bwipp.dict.end
+} bind def

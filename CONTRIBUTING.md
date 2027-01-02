@@ -1175,13 +1175,15 @@ is expensive, while an oversized one costs allocation for nothing.
 Interpreters may round the table up to a power of two yet still grow it when
 its length reaches the declared size. A table that is then exactly or nearly
 full makes every lookup of a name that is defined further down the dictionary
-stack search most of it. When the count exceeds 7/8 of a power of two, declare
-a size past that power of two and give the count in a comment (see
-`postnet`).
+stack search most of it. When the count exceeds 7/8 of a power of two of 16 or
+more, declare a size past that power of two and give the count in a comment
+(see `postnet`).
 
-Update the size whenever a change adds a name. To check it, temporarily print
-`currentdict length` before the procedure's final `end` and run its tests: the
-largest value printed must not exceed the declared size.
+Update the size whenever a change adds a name. `tests/test_dictsizes` holds
+each working dictionary to these rules over the PostScript tests: it reports a
+site whose names exceed its declared size, or pass 7/8 of a power of two of 16
+or more without a size past it and a comment giving the count, or whose comment
+gives fewer names than it holds.
 
 
 **Reading Global Context**
@@ -1569,6 +1571,7 @@ source for attempted optimizations.
 - `tests/test_text`              - Holds each encoder to declaring a text font, size or offset only where the default is drawn (see "Intermediate Dictionaries")
 - `tests/test_structures`        - Holds each encoder to returning in its structure only names that its renderer reads, including those that a wrapper adds to its inner encoder's, and the resolved spec (see "Intermediate Dictionaries")
 - `tests/test_input`             - Holds each encoder that declares `utf8`, `assumeeci` or `eci` to reading their defaults from `global_ctx`, handing them to `parseinput` together, and testing them
+- `tests/test_dictsizes`        - Holds each working dictionary to the names that it holds over the PostScript tests (see "Sizing working dictionaries")
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
