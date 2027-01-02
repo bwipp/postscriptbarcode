@@ -4,7 +4,7 @@
  * @file postscriptbarcode.h
  * @author Terry Burton
  *
- * \copyright Copyright (c) 2004-2026 Terry Burton
+ * \copyright Copyright (c) 2004-2027 Terry Burton
  * Barcode Writer in Pure PostScript
  *
  * @licenseblock{License}

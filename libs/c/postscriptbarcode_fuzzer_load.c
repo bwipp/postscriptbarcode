@@ -4,7 +4,7 @@
  * Fuzzer for the barcode.ps parser and lazy loader.
  *
  * @file postscriptbarcode_fuzzer_load.c
- * @author Copyright (c) 2004-2026 Terry Burton.
+ * @author Copyright (c) 2004-2027 Terry Burton.
  *
  * Permission is hereby granted, free of charge, to any
  * person obtaining a copy of this software and associated

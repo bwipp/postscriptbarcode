@@ -1,7 +1,7 @@
 # Barcode Writer in Pure PostScript
 # https://bwipp.terryburton.co.uk
 #
-# Copyright (c) 2004-2026 Terry Burton
+# Copyright (c) 2004-2027 Terry Burton
 #
 # $Id$
 
