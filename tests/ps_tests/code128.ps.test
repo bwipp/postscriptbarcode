@@ -231,6 +231,10 @@
 { (Count01234567!) (dontdraw) code128 /borderleft get } 10.0 isEqual
 { (Count01234567!) (dontdraw) code128 /borderright get } 10.0 isEqual
 
+% Control characters and DEL are shown as spaces
+{ (A^009B^127C^000) (parse includetext dontdraw) code128 /txt get 0 get 0 get } (A B C ) isEqual
+{ (^FNC1A^031B) (parse parsefnc includetext dontdraw) code128 /txt get 0 get 0 get } ( A B) isEqual
+
 % Reader initialisation leads with FNC3, which is not shown in the text
 { (ABC123) (readerinit dontdraw) code128 /sbs get } (^FNC3ABC123) (parsefnc dontdraw) code128 /sbs get isEqual
 { (ABC123) (readerinit includetext dontdraw) code128 /txt get 0 get 0 get } (ABC123) isEqual
