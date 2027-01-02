@@ -1568,6 +1568,7 @@ source for attempted optimizations.
 - `tests/test_hooks`             - Holds each encoder to defining and calling its before and after hooks
 - `tests/test_text`              - Holds each encoder to declaring a text font, size or offset only where the default is drawn (see "Intermediate Dictionaries")
 - `tests/test_structures`        - Holds each encoder to returning in its structure only names that its renderer reads, including those that a wrapper adds to its inner encoder's, and the resolved spec (see "Intermediate Dictionaries")
+- `tests/test_input`             - Holds each encoder that declares `utf8`, `assumeeci` or `eci` to reading their defaults from `global_ctx`, handing them to `parseinput` together, and testing them
 - `tests/xpost_tests`            - Runs the PostScript tests (`run`) and render regression checks (`render`) against the xpost interpreter, with `build/monolithic/barcode.ps`; run by CI, not by `tests/run_tests`
 - `tests/distiller_tests`        - Runs the PostScript tests against Adobe Acrobat Distiller, which is not included (see its `README.md`)
 
