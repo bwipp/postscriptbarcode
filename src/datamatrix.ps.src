@@ -656,11 +656,16 @@ begin
             ] def
         } if
         parsefnc {  % Function characters only come from parsefnc
-            msg {
-                //datamatrix.fna eq {
-                    /bwipp.datamatrixFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+            true msg {  % Only ECIs precede
+                dup //datamatrix.fna eq {
+                    pop {
+                        /bwipp.datamatrixECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                    } {
+                        /bwipp.datamatrixFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                    } ifelse
                 } if
-            } forall
+                -1000000 le and
+            } forall pop
         } if
 
         %

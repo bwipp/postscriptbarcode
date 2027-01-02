@@ -832,11 +832,17 @@ begin
         %
         /fnc1second msglen 0 gt { msg 0 get //micropdf417.fna eq } { false } ifelse def
         parsefnc {  % Function characters only come from parsefnc
+            msglen 0 gt { msg 0 get -1000000 le } { false } ifelse  % Only ECIs precede
             msglen 1 gt { msg 1 msglen 1 sub getinterval } { [] } ifelse {
-                //micropdf417.fna eq {
-                    /bwipp.micropdf417FNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                dup //micropdf417.fna eq {
+                    pop {
+                        /bwipp.micropdf417ECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                    } {
+                        /bwipp.micropdf417FNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                    } ifelse
                 } if
-            } forall
+                -1000000 le and
+            } forall pop
             fnc1second not {
                 msg {
                     //micropdf417.fn1 eq {

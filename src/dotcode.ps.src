@@ -474,6 +474,7 @@ begin
         0 1 msglen 1 sub {
             /i exch def
             /atsegstart i 0 eq { true } { msg i 1 sub get //dotcode.fn3 eq i 1 gt and } ifelse def
+            atsegstart { /onlyecis true def } if  % Only ECIs precede within the segment
             atsegstart {
                 i 1 msglen 1 sub {  % Skip leading ECIs
                     msg exch get dup -1000000 gt {
@@ -485,7 +486,11 @@ begin
             } if
             msg i get //dotcode.fna eq {
                 atsegstart not {
-                    /bwipp.dotcodeFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data or of a message segment) //raiseerror exec
+                    onlyecis {
+                        /bwipp.dotcodeECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                    } {
+                        /bwipp.dotcodeFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data or of a message segment) //raiseerror exec
+                    } ifelse
                 } if
                 msg i msg i 1 add get put
                 msg i 1 add get dup 48 ge exch 57 le and {
@@ -497,6 +502,7 @@ begin
                 fnc1secondat i true put
                 /fnc1firstorsecond true def
             } if
+            msg i get -1000000 gt { /onlyecis false def } if
         } for
     } if
     fnc1firstorsecond {

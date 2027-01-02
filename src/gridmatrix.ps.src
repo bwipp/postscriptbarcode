@@ -497,11 +497,17 @@ def
     /fnc1second msglen 0 gt { msg 0 get //gridmatrix.fna eq } { false } ifelse def
     parsefnc {  % Function characters only come from parsefnc
         msglen 1 gt {
+            msg 0 get -1000000 le  % Only ECIs precede
             msg 1 msglen 1 sub getinterval {
-                //gridmatrix.fna eq {
-                    /bwipp.gridmatrixFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                dup //gridmatrix.fna eq {
+                    pop {
+                        /bwipp.gridmatrixECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                    } {
+                        /bwipp.gridmatrixFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                    } ifelse
                 } if
-            } forall
+                -1000000 le and
+            } forall pop
         } if
     } if
 

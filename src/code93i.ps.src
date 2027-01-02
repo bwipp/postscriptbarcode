@@ -190,11 +190,16 @@ begin
             msg st //code93i.fn1 put
             /st st 1 add def
         } if
-        msg {
-            //code93i.fna eq {
-                /bwipp.code93iFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+        true msg {  % Only ECIs precede
+            dup //code93i.fna eq {
+                pop {
+                    /bwipp.code93iECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                } {
+                    /bwipp.code93iFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                } ifelse
             } if
-        } forall
+            -1000000 le and
+        } forall pop
         msg {  % FNC1 in first position follows any leading ECIs
             dup -1000000 gt { //code93i.fn1 eq /fnc1first exch def exit } if pop
         } forall

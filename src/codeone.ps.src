@@ -620,11 +620,16 @@ begin
             ] def
         } if
         parsefnc {  % Function characters only come from parsefnc
-            msg {
-                //codeone.fna eq {
-                    /bwipp.codeoneFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+            true msg {  % Only ECIs precede
+                dup //codeone.fna eq {
+                    pop {
+                        /bwipp.codeoneECIwithFNC1 (ECIs are not available with FNC1 in first or second position) //raiseerror exec
+                    } {
+                        /bwipp.codeoneFNC1secondNotFirst (FNC1 in second position must be declared at the start of the data) //raiseerror exec
+                    } ifelse
                 } if
-            } forall
+                -1000000 le and
+            } forall pop
         } if
 
         %
