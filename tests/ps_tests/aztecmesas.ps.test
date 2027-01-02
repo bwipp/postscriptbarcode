@@ -269,6 +269,16 @@
 (0|Mesa) (host=code39 eci=12 dontdraw) /bwipp.eciBadValue er_tmpl
 (0|Mesa) (host=code128 eci=auto dontdraw) /bwipp.eciAutoWithoutUtf8 er_tmpl
 
+% ECIs that lead the primary begin the supplement, before either part is
+% converted, whatever the host
+{ (^ECI000007AB|Mesa) (host=code128 parsefnc dontdraw) aztecmesas /pixs get } (AB|^ECI000007Mesa) (host=code128 parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (^ECI000007AB|Mesa) (host=code93i parsefnc dontdraw) aztecmesas /pixs get } (AB|^ECI000007Mesa) (host=code93i parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (^ECI000007^ECI000026123456789012|M) (host=ean13 parsefnc dontdraw) aztecmesas /pixs get } (123456789012|^ECI000007^ECI000026M) (host=ean13 parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (^ECI000026Caf\303\251|\320\226) (host=code128 utf8 parsefnc dontdraw) aztecmesas /pixs get } (Caf^233|^ECI000026^208^150) (host=code128 parse parsefnc dontdraw) aztecmesas /pixs get debugIsEqual
+{ (^ECI0000260|Mesa) (host=code93i parsefnc sampos=1 samtotal=2 dontdraw) aztecmesas /pixs get } (0|^ECI000026Mesa) (host=code93i parsefnc sampos=1 samtotal=2 dontdraw) aztecmesas /pixs get debugIsEqual  % A host of only zeros
+{ (^ECI000026AB|M) (host=code128 parsefnc eci=000007 dontdraw) aztecmesas /pixs get } (AB|^ECI000026M) (host=code128 parsefnc dontdraw) aztecmesas /pixs get debugIsEqual  % The supplement starts with a typed ECI
+{ (^^ECI000007A|M) (host=code128 parsefnc dontdraw) aztecmesas /pixs get } (^ECI000007A|M) (host=code128 dontdraw) aztecmesas /pixs get debugIsEqual  % An escaped caret
+
 %
 % default_utf8 from the global context applies to the host's data as to the
 % supplement's

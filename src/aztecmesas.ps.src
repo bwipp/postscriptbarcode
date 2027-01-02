@@ -104,7 +104,7 @@ begin
 
 /aztecmesas {
 
-    98 dict begin
+    99 dict begin
     {
 
     (input.processoptions) //aztecmesas.before exec
@@ -162,6 +162,24 @@ begin
     } {
         pop /bwipp.aztecmesasMissingSupplement (The supplement for the Mesa must follow a pipe character) //raiseerror exec
     } ifelse
+
+    % Only the Mesa carries ECIs, so those that lead the primary begin the supplement
+    parsefnc {
+        /n 0 def
+        {
+            primary length n 10 add lt { exit } if
+            primary n 4 getinterval (^ECI) ne { exit } if
+            true primary n 4 add 6 getinterval { dup 48 lt exch 57 gt or { pop false } if } forall not { exit } if
+            /n n 10 add def
+        } loop
+        n 0 gt {
+            /supplement n supplement length add string
+                dup 0 primary 0 n getinterval putinterval
+                dup n supplement putinterval
+            def
+            /primary primary n primary length n sub getinterval def
+        } if
+    } if
 
     //aztecmesas.hosts host known not {
         /bwipp.aztecmesasBadHost (The host must be code128, code39, code93, code93i, interleaved2of5, ean13 or upca) //raiseerror exec
