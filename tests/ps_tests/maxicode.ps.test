@@ -171,6 +171,37 @@
    33 33 33 33 33 33 33 33 59 62  7 62 19 52 10 28  8 60 12 40 47 51 37 47 29 49 19 46 47 52 56 44
    32 51 45 42 40 49 14 32 37  2 16 26  1  6 51 37] debugIsEqual
 
+{ % An ECI after the structured carrier message, with nothing added before it
+    (152382802^029840^029001^029^ECI000003AB)
+    (mode=2 parse parsefnc debugcws) maxicode
+} [34 20 45 20 17 18  2 18  7  0 61 53 12  1 38 55 55  6 31 40 27  3  1  2 33 33 33 33 33 33 33 33
+    33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33
+    33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33
+    33 33 33 33 33 33 33 33 37  2 35 28 57 45 62 26 18 22 63 36 32 43 34 27 19 22 36 54  4 61 53  8
+    22 35 21 12 12 57  7  1 16 17 51 10 56 16 47 29] debugIsEqual
+
+% ECIs are invoked only within the secondary message (ISO/IEC 16023 4.6.1):
+% those before the structured carrier message begin it, after any field identifier
+{ (^ECI000003152382802^029840^029001^029AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get }
+    (152382802^029840^029001^029^ECI000003AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get isEqual
+{ (^ECI000003B1050^029056^029999^029AB) (mode=3 parse parsefnc dontdraw) maxicode /pixs get }
+    (B1050^029056^029999^029^ECI000003AB) (mode=3 parse parsefnc dontdraw) maxicode /pixs get isEqual
+{ (^ECI000003[^041>^03001^02996152382802^029840^029001^029AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get }
+    ([^041>^03001^02996152382802^029840^029001^029^ECI000003AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get isEqual
+{ ([^041>^03001^02996^ECI000003152382802^029840^029001^029AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get }
+    ([^041>^03001^02996152382802^029840^029001^029^ECI000003AB) (mode=2 parse parsefnc dontdraw) maxicode /pixs get isEqual
+{ (^ECI000003152382802^029840^029001^029AB) (mode=2 parse parsefnc sam=12 dontdraw) maxicode /pixs get }
+    (152382802^029840^029001^029^ECI000003AB) (mode=2 parse parsefnc sam=12 dontdraw) maxicode /pixs get isEqual
+
+{ % Those on either side of the field identifier, in order
+    (^ECI000003[^041>^03001^02996^ECI000007152382802^029840^029001^029AB)
+    (mode=2 parse parsefnc debugcws) maxicode
+} [34 20 45 20 17 18  2 18  7  0 61 53 12  1 38 55 55  6 31 40 59 42 41 59 40 30 48 49 29 57 54 27
+     3 27  7  1  2 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33
+    33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33 33
+    33 33 33 33 33 33 33 33 45  4 27 59  2 56 50 39 62 27 12 38 12 47  5  1 50 36 16 47 26 57 57 51
+    42  9 12 30 44 29 51  1 54 28  0 18 54 23 63 53] debugIsEqual
+
 % Too short field identifier [)>{RS}01{GS}y (was causing rangecheck)
 ([^041>^03001^0299) (mode=2 parse dontdraw) /bwipp.maxicodeBadMode2PostCode er_tmpl
 
@@ -198,6 +229,10 @@
 (123456789^02984A^029) (mode=2 parse dontdraw) /bwipp.maxicodeBadCountryCode er_tmpl
 (123456789^029840^029) (mode=2 parse dontdraw) /bwipp.maxicodeExpectedServiceClass er_tmpl
 (123456789^029840^029^029) (mode=2 parse dontdraw) /bwipp.maxicodeBadServiceClass er_tmpl
+(1523^ECI00000382802^029840^029001^029AB) (mode=2 parse parsefnc dontdraw) /bwipp.maxicodeECIinPrimary er_tmpl
+(152382802^029840^ECI000003^029001^029AB) (mode=2 parse parsefnc dontdraw) /bwipp.maxicodeECIinPrimary er_tmpl
+(152382802^029840^02900^ECI0000031^029AB) (mode=2 parse parsefnc dontdraw) /bwipp.maxicodeECIinPrimary er_tmpl
+(B1050^029056^ECI000003^029999^029AB) (mode=3 parse parsefnc dontdraw) /bwipp.maxicodeECIinPrimary er_tmpl
 (123456789^029840^0291^029) (mode=2 parse dontdraw) /bwipp.maxicodeBadServiceClass er_tmpl
 (123456789^029840^02912A^029) (mode=2 parse dontdraw) /bwipp.maxicodeBadServiceClass er_tmpl
 

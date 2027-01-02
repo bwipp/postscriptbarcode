@@ -437,27 +437,54 @@ begin
     mode 2 eq mode 3 eq or {
 
         %
+        % ECIs belong to the secondary message: those before the structured
+        % carrier message, on either side of a field identifier
+        % [)>{RS}01{GS}yy, begin it after the field identifier
+        %
+        /fid () def
+        /i 0 def
+        /leadecis [
+            {
+                i msglen ge {exit} if
+                msg i get 0 lt {
+                    msg i get /i i 1 add def
+                } {
+                    /isfid fid () eq msglen i sub 9 ge and def
+                    isfid {
+                        0 1 6 {
+                            /j exch def
+                            msg i j add get <5b293e1e30311d> j get ne {/isfid false def} if
+                        } for
+                        7 1 8 {
+                            /j exch def
+                            msg i j add get dup 48 lt exch 57 gt or {/isfid false def} if
+                        } for
+                    } if
+                    isfid not {exit} if
+                    /fid 9 string def
+                    0 1 8 { /j exch def fid j msg i j add get put } for
+                    /i i 9 add def
+                } ifelse
+            } loop
+        ] def
+        /msg msg i msglen i sub getinterval def
+        /msglen msg length def
+
+        %
         % Convert to a string (up to first ECI) for extracting the structured data
         %
-        /barcode msglen string def
         /barlen msglen def
         0 1 msglen 1 sub {
             /i exch def
             msg i get 0 lt {/barlen i def exit} if
-            barcode i msg i get put
         } for
+        /barcode barlen string def
+        0 1 barlen 1 sub { /i exch def barcode i msg i get put } for
         /difflen msglen barlen sub def
 
-        %
-        % Normalise messages that begin with a field identifier [)>{RS}01{GS}yy
-        %
-        /fid () def
-        barlen 9 ge {
-            barcode dup 0 7 getinterval <5b293e1e30311d> eq
-            exch    dup 7 get dup 48 ge exch 57 le and
-            exch        8 get dup 48 ge exch 57 le and and and {
-                /fid barcode 0 9 getinterval def
-                /barcode barcode 9 barlen 9 sub getinterval def
+        difflen 0 gt {
+            0 barcode {29 eq {1 add} if} forall 3 lt {
+                /bwipp.maxicodeECIinPrimary (An ECI must not be within the postcode, country code or service class) //raiseerror exec
             } if
         } if
 
@@ -523,15 +550,10 @@ begin
         /barcode exch def
 
         %
-        % Prepend the field identifier
+        % Prepend the field identifier, then the ECIs before the structured
+        % carrier message
         %
-        barcode length fid length add string dup
-        0 fid putinterval dup
-        fid length barcode putinterval
-        /barcode exch def
-        /barlen barcode length def
-
-        /msg [ barcode {} forall msg msglen difflen sub difflen getinterval aload pop ] def
+        /msg [ fid {} forall leadecis aload pop barcode {} forall msg barlen difflen getinterval aload pop ] def
         /msglen msg length def
 
     } if
