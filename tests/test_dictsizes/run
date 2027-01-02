@@ -31,15 +31,7 @@ export TEST STRING_CONTINUE_BUG OUTDIR
 # Two test files to a run, as many runs at once as there are processors, each
 # writing to its own file
 grep -o '(\.\./\.\./\.\./tests/ps_tests/[^)]*\.ps\.test)' "$TEST/../ps_tests/test.ps" |
-	xargs -n 2 -P "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)" bash -c '
-		cd build/resource/Resource &&
-		gs -q -sNOSAFER -dNOPAUSE -dBATCH -sDEVICE=nullpage "$STRING_CONTINUE_BUG" -P -c "
-			(../../../tests/ps_tests/test_utils.ps) run
-			(../../../$TEST/track.ps) run
-			[ $* ] { dup /bwipp.dict.file exch def 1 dict bwipp.dict.begin run bwipp.dict.end } forall
-			(BWIPPDICTDONE) =
-		" > "$(mktemp -p "$OUTDIR")" 2>&1 || true
-	' _
+	xargs -n 2 -P "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)" "$TEST/batch"
 
 for out in "$OUTDIR"/*; do
 	if ! grep -qFx 'BWIPPDICTDONE' "$out"; then

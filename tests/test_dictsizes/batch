@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# Barcode Writer in Pure PostScript
+# https://bwipp.terryburton.co.uk
+#
+# Copyright (c) 2027 Terry Burton
+#
+# Run the PostScript tests given as arguments with the tracking of track.ps,
+# writing the reports to a file of their own in OUTDIR. Called by run, which
+# exports TEST, STRING_CONTINUE_BUG and OUTDIR.
+
+set -e
+set -u
+set -o pipefail
+
+cd build/resource/Resource
+gs -q -sNOSAFER -dNOPAUSE -dBATCH -sDEVICE=nullpage "$STRING_CONTINUE_BUG" -P -c "
+	(../../../tests/ps_tests/test_utils.ps) run
+	(../../../$TEST/track.ps) run
+	[ $* ] { dup /bwipp.dict.file exch def 1 dict bwipp.dict.begin run bwipp.dict.end } forall
+	(BWIPPDICTDONE) =
+" > "$(mktemp -p "$OUTDIR")" 2>&1 || true
